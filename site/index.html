@@ -3,87 +3,112 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MLB Game Intelligence v1.0</title>
-<meta name="claude:search" content="MLB game prediction dashboard with win probabilities, projected scores, run line, first-five and first-inning chances for every 2026 game, replayed from models frozen before 2025. Browse any date, see why the model leans each way, starting pitchers, lineups, bullpens, parks and weather, plus power ratings, player tables and a backtest of four sub-models and an ensemble. Dark navy sports analytics dashboard, similar to a baseball betting model or power-ranking site.">
+<title>MLB Game Intelligence Beta</title>
+<meta name="claude:search" content="MLB game prediction dashboard for the 2026 season. The home screen shows each game's win chance with a short breakdown of why the model leans, a scorecard against simple baselines, starting-pitcher scratch scenarios and tests of which factors really help. Clicking a game opens a written verdict with the top three reasons, then pitchers, lineups, team stats, park and weather. How the model works holds the full accuracy tables, model lab, test games, calibration and data sources.">
 <style>
-:root{color-scheme:dark;--bg:#0b1523;--p:#142338;--line:#30465c;--muted:#a9bdd0;--ink:#edf4fb;--accent:#a6def7;--good:#7fe0a6;--bad:#ff9a9a;--warn:#f2cb8c}
+:root{color-scheme:dark;--bg:#0b1523;--p:#142338;--p2:#1a2c44;--line:#30465c;--muted:#a9bdd0;--ink:#edf4fb;--accent:#a6def7;--good:#7fe0a6;--bad:#ff9a9a;--warn:#f2cb8c}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
-header{padding:24px max(4%,16px);border-bottom:1px solid var(--line);background:linear-gradient(115deg,#162d46,#0e1a2a)}
-main{max-width:1440px;margin:auto;padding:22px max(4%,16px) 48px}
-h1{font-size:clamp(26px,4vw,40px);line-height:1.05;margin:4px 0}h2{font-size:20px;margin:0 0 10px}h3{margin:14px 0 6px;font-size:16px}
+header{padding:22px max(4%,16px) 18px;border-bottom:1px solid var(--line);background:linear-gradient(115deg,#162d46,#0e1a2a)}
+main{max-width:1440px;margin:auto;padding:0 max(4%,16px) 48px}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.05;margin:4px 0 10px}h2{font-size:20px;margin:0 0 10px}h3{margin:14px 0 6px;font-size:16px}
 .eyebrow{color:var(--accent);font-size:13px}.muted{color:var(--muted);font-size:13px}.warn{color:var(--warn)}.good{color:var(--good)}.bad{color:var(--bad)}a{color:var(--accent)}
+.tag{font-size:13px;vertical-align:middle;border:1px solid var(--accent);color:var(--accent);border-radius:20px;padding:2px 10px;margin-left:8px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{font-size:12.5px;padding:4px 10px;border-radius:20px;background:#ffffff12;border:1px solid #ffffff22;color:#d5e3f0}.chip.alert{border-color:#937a4e;color:var(--warn)}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:12px 0}
 .tile,.panel{border:1px solid var(--line);background:var(--p);border-radius:10px;padding:16px}.tile strong{font-size:26px;display:block;font-variant-numeric:tabular-nums}
 .panel{margin:16px 0}.scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;white-space:nowrap;font-variant-numeric:tabular-nums}td,th{padding:9px 10px;text-align:right;border-bottom:1px solid var(--line)}
-td:first-child,th:first-child{text-align:left}th{color:var(--muted);font-size:12px;font-weight:600}td.l,th.l{text-align:left}td.wrap{white-space:normal;min-width:16em}
+td:first-child,th:first-child{text-align:left}th{color:var(--muted);font-size:12px;font-weight:600}td.l,th.l{text-align:left}
 button,select,input{font:inherit;font-size:15px;color:inherit;background:#1d3045;border:1px solid #466077;padding:9px 12px;border-radius:7px;min-height:40px}button{cursor:pointer}
 button.active,button[aria-pressed=true]{background:var(--accent);color:#0b1523;font-weight:700;border-color:var(--accent)}
+button.link{background:none;border:0;padding:0;min-height:0;color:var(--accent);text-decoration:underline;font-size:13px}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.nav{display:flex;flex-wrap:wrap;gap:8px;position:sticky;top:0;background:var(--bg);z-index:3;padding:10px 0;border-bottom:1px solid var(--line);margin:16px 0}
+.nav{display:flex;flex-wrap:wrap;gap:8px;position:sticky;top:0;background:var(--bg);z-index:3;padding:10px 0;border-bottom:1px solid var(--line);margin:0 0 16px}
+.nav .how{margin-left:auto}
 .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
 .sectionhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
-.quickgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.quick{margin:0}
-.qrow{display:flex;gap:9px;align-items:center;justify-content:space-between;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:8px 0}.qrow:last-child{border:0}.qrow:hover{color:var(--accent)}
-.matchlayout{display:grid;grid-template-columns:minmax(240px,330px) minmax(0,1fr);gap:16px;align-items:start}.matchlist{display:grid;gap:8px;max-height:1100px;overflow-y:auto;padding-right:4px}
-.gamecard{width:100%;text-align:left;padding:12px;border-radius:10px;color:#fff;border:1px solid #ffffff14;background:linear-gradient(115deg,var(--away),#142338 48%,var(--home))}
-.gamecard.active,.gamecard[aria-pressed=true]{background:linear-gradient(115deg,var(--away),#142338 48%,var(--home));color:#fff;font-weight:400;border:2px solid var(--accent);padding:11px}
-.gtop,.grow{display:flex;align-items:center;justify-content:space-between;gap:8px}.gtop{font-size:12px;color:#d0ddeb}.grow{margin:8px 0}
-.tm{display:flex;align-items:center;gap:6px;font-weight:700}
-.badge{display:inline-grid;place-items:center;border-radius:50%;color:#fff;font-weight:800;font-size:11px;width:38px;height:38px;flex:none;border:2px solid #ffffff40;text-shadow:0 1px 2px #0008}
-.badge.big{width:72px;height:72px;font-size:19px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}.two>.panel{margin:0}
+.glance{margin:0;padding-left:18px}.glance li{margin:6px 0}
+.score{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 18px;align-items:baseline;font-variant-numeric:tabular-nums}.score b{font-size:20px}.score .h{color:var(--muted);font-size:12px}
+.verdict{margin:12px 0 4px;padding:10px 12px;border-radius:8px;background:var(--p2);font-size:14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px;margin:10px 0}
+.card{display:flex;flex-direction:column;gap:8px;text-align:left;width:100%;padding:14px;border-radius:10px;background:var(--p);border:1px solid var(--line);color:var(--ink);font-weight:400}
+.card:hover{border-color:var(--accent)}.card.quiet{background:#111e30}
+.ctop{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.teams{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px}.teams .r{justify-content:flex-end;text-align:right}
+.tm{display:flex;align-items:center;gap:6px;font-weight:700}.tm small{font-weight:400;color:var(--muted)}
+.big{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.badge{display:inline-grid;place-items:center;border-radius:50%;color:#fff;font-weight:800;font-size:12px;width:38px;height:38px;flex:none;border:2px solid #ffffff40;text-shadow:0 1px 2px #0008}
+.badge.sm{width:28px;height:28px;font-size:10px}.badge.big{width:72px;height:72px;font-size:20px}
 .probbar{display:flex;height:8px;overflow:hidden;border-radius:8px;background:#243c55;gap:2px}.probbar span{height:100%}
-.detail{margin:0;padding:16px}.hero{padding:20px 14px;border-radius:10px;background:linear-gradient(115deg,var(--away),#132338 50%,var(--home));text-align:center}
+.lbl{font-size:12px;padding:2px 9px;border-radius:20px;border:1px solid #60768a;color:#c6d6e5;white-space:nowrap}
+.lbl.strong{background:var(--accent);color:#0b1523;border-color:var(--accent);font-weight:700}.lbl.lean{border-color:var(--accent);color:var(--accent)}.lbl.gap{border-color:#937a4e;color:var(--warn)}.lbl.done{border-style:dashed}
+.mini{display:grid;grid-template-columns:8.5em minmax(0,1fr) 2.6em;gap:4px 8px;align-items:center;font-size:12.5px}
+.mini .t{height:8px;background:#1b2d43;border-radius:5px;overflow:hidden}.mini .t i{display:block;height:100%;border-radius:5px}
+.why{display:grid;grid-template-columns:9em minmax(0,1fr) 4.5em;gap:6px 10px;align-items:center;font-size:13px}
+.why .track{position:relative;height:12px;background:#1b2d43;border-radius:6px}.why .track i{position:absolute;top:0;bottom:0;border-radius:6px}.why .mid{position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:#6d8299}
+.hbar{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr) 8em;gap:6px 10px;align-items:center;font-size:13px}
+.hbar .t{height:10px;background:#1b2d43;border-radius:5px;overflow:hidden}.hbar .t i{display:block;height:100%;background:var(--accent);border-radius:5px}
+.srow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.srow:last-child{border:0}
+.delta{font-weight:700;font-variant-numeric:tabular-nums}
+.back{margin:4px 0 10px}
+.hero{padding:20px 14px;border-radius:10px;background:linear-gradient(115deg,var(--away),#132338 50%,var(--home));text-align:center}
 .h2h{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}.crest{display:grid;place-items:center;gap:4px}.crest strong{font-size:32px}
+.form{font-size:12.5px;color:#d3e2ef}
+.vtext{font-size:16.5px;line-height:1.6;max-width:75ch;margin:6px 0 4px}
+.reasons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}
+.reason{border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--p2)}.reason .n{font-size:12px;color:var(--muted)}.reason h3{margin:2px 0 8px}
+.push{height:6px;border-radius:4px;background:#1b2d43;overflow:hidden;margin:6px 0 8px}.push i{display:block;height:100%}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line);margin-bottom:14px}.tabs button{font-size:13px;padding:7px 10px}
 .statgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}.statgrid .tile{padding:12px}.statgrid .tile strong{font-size:21px}
-.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.why{display:grid;grid-template-columns:11em minmax(0,1fr) 5em;gap:6px 10px;align-items:center;font-size:13px}
-.why .track{position:relative;height:12px;background:#1b2d43;border-radius:6px}.why .track i{position:absolute;top:0;bottom:0;border-radius:6px}.why .mid{position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:#6d8299}
 .pill{font-size:12px;padding:3px 8px;border-radius:20px;border:1px solid #60768a;color:#c6d6e5;display:inline-block}.pill.on{color:#85e3c0;border-color:#468c79}.pill.alert{color:var(--warn);border-color:#937a4e}
 .bar{height:7px;border-radius:8px;background:#2c4057;overflow:hidden;width:80px;display:inline-block;vertical-align:middle}.bar span{display:block;height:100%;background:var(--accent)}
 .note{border-left:3px solid var(--warn);padding:8px 12px;background:#2a2516;border-radius:6px;margin:10px 0;font-size:14px}
-.result{font-size:13px;margin-top:6px}
+dl.gloss{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr);gap:4px 14px;margin:8px 0 0;font-size:14px}dl.gloss dt{font-weight:700}dl.gloss dd{margin:0;color:#d0deeb}
+abbr{text-decoration:underline dotted;cursor:help}
 [hidden]{display:none!important}footer{font-size:12px;color:var(--muted);margin-top:24px}
-@media(max-width:900px){.matchlayout{grid-template-columns:1fr}.matchlist{grid-template-columns:repeat(2,minmax(0,1fr));max-height:none}.grid,.statgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.nav{position:static}}
-@media(max-width:600px){.quickgrid,.two{grid-template-columns:1fr}.matchlist{grid-template-columns:1fr}.why{grid-template-columns:8em minmax(0,1fr) 4.5em}.badge.big{width:54px;height:54px;font-size:15px}table{font-size:13px}
+@media(max-width:900px){.two,.reasons{grid-template-columns:1fr}.grid,.statgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.nav{position:static}.nav .how{margin-left:0}}
+@media(max-width:600px){.cards{grid-template-columns:1fr}.why{grid-template-columns:7em minmax(0,1fr) 4em}.hbar{grid-template-columns:minmax(0,9em) minmax(0,1fr) 4.5em}.badge.big{width:54px;height:54px;font-size:16px}table{font-size:13px}dl.gloss{grid-template-columns:1fr}
 .stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--muted)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+td.wrap{white-space:normal;min-width:16em}
+.result{font-size:13px;margin-top:6px}
+.datenav{display:flex;gap:6px;align-items:center}.datenav button{min-width:34px}
+.score.s3{grid-template-columns:minmax(0,1fr) auto auto auto}
+@media(max-width:600px){.score.s3{grid-template-columns:minmax(5em,1fr) auto auto auto;gap:6px 12px}.score.s3 b{font-size:12.5px!important;white-space:nowrap}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <header>
 <div class="eyebrow">Sports predictions / MLB</div>
-<h1>MLB Game Intelligence <span style="color:var(--accent)">v1.0</span></h1>
-<div class="muted" id="stamp">Loading model data…</div>
-<div class="warn" style="margin-top:6px">Offseason build. Every 2026 game below is a retrospective replay from coefficients frozen at the end of 2024, using only what was known before each first pitch. Live locked forecasts start with 2027 Opening Day.</div>
+<h1>MLB Game Intelligence<span class="tag">Beta</span></h1>
+<div class="chips" id="chips"><span class="chip">Loading model data…</span></div>
 </header>
 <main>
-<div id="kpis" class="grid"></div>
-
-<section class="panel" aria-labelledby="recTitle">
-<div class="sectionhead"><h2 id="recTitle">Standing records</h2><span class="muted">Holdout seasons, coefficients frozen before 2025</span></div>
-<div class="scroll"><table><thead><tr><th>Model</th><th>2026 record</th><th>Win %</th><th>Last 30 days</th><th>September</th><th>2026 Brier</th><th>2025 record</th><th>2025 Brier</th></tr></thead><tbody id="recBody"></tbody></table></div>
-<p class="muted" style="margin:8px 0 0">Records count the side each model rated above 50%. Brier is the average squared miss on the win probability: lower is better and 0.250 is a coin flip. In baseball even good models sit near 0.240, because the better team wins only about 55–60% of the time.</p>
-</section>
-
-<section class="panel" aria-labelledby="mtTitle">
-<div class="sectionhead"><h2 id="mtTitle">Models vs simple baselines</h2><span class="muted" id="mtSub"></span></div>
-<div class="scroll"><table><thead><tr><th>Model</th><th>Picks right</th><th>Brier</th><th>Gap vs home field only</th><th>Gap vs Elo only</th><th>Log loss</th></tr></thead><tbody id="mtBody"></tbody></table></div>
-<p class="muted" style="margin:8px 0 0">A negative gap means the model beat the baseline. The 95% range comes from resampling games; a range entirely below zero is a real improvement. The sportsbook comparison used for the NHL and NFL models is not in v1 because no MLB odds history could be loaded here (see Data center).</p>
-</section>
-
 <nav class="nav" aria-label="Sections">
-<button data-tab="slate" class="active">Game center</button><button data-tab="teams">Power ratings</button><button data-tab="pitchers">Pitchers</button><button data-tab="hitters">Hitters</button><button data-tab="lab">Model Lab</button><button data-tab="history">History</button><button data-tab="performance">Model performance</button><button data-tab="lessons">Lessons applied</button><button data-tab="data">Data center</button>
+<button data-tab="today" class="active">Today</button><button data-tab="teams">Power ratings</button><button data-tab="pitchers">Pitchers</button><button data-tab="hitters">Hitters</button><button data-tab="how" class="how">How the model works</button>
 </nav>
 
-<section id="slate">
-<div class="sectionhead"><h2>Daily slate · <span id="slateTitle"></span></h2>
-<div class="controls" style="margin:0"><button id="prevDay" aria-label="Previous day">‹</button><input type="date" id="dateSel" aria-label="Date"><button id="nextDay" aria-label="Next day">›</button></div></div>
-<div class="quickgrid"><div class="panel quick"><h2>Top favorites</h2><div id="favorites"></div></div><div class="panel quick"><h2>Competitive underdogs</h2><div id="dogs"></div><p class="muted" style="margin:6px 0 0">Model probability 42–48%; not sportsbook odds.</p></div></div>
-<div class="sectionhead" style="margin-top:20px"><h2>Game center</h2><span class="muted" id="dayRecord"></span></div>
-<div class="matchlayout"><div id="matchlist" class="matchlist" aria-label="Game selection"></div><div class="panel detail" id="detail" aria-live="polite"></div></div>
+<section id="today">
+<div class="sectionhead"><h2 id="slateTitle">Today</h2><div class="datenav"><button id="prevDay" aria-label="Previous day">‹</button><input type="date" id="dateSel" aria-label="Date"><button id="nextDay" aria-label="Next day">›</button></div></div>
+<div class="two">
+<div class="panel"><h2>At a glance</h2><ul class="glance" id="glance"></ul></div>
+<div class="panel"><div class="sectionhead"><h2 id="scoreTitle">Scorecard against simple baselines</h2><button class="link" data-go="how:score">Full scorecard</button></div><div id="score"></div></div>
+</div>
+<div class="sectionhead" style="margin-top:22px"><h2>Games, with why the model leans</h2><label class="muted">Sort <select id="sortSel" aria-label="Sort games"><option value="time">Start time</option><option value="conf">Most confident first</option><option value="gap">Most pitcher-dependent first</option></select></label></div>
+<p class="muted" style="margin:0">Each card shows our model's win chance and the three inputs pushing it hardest. Tap a game for the full verdict.</p>
+<div class="cards" id="cards"></div>
+<div class="two" style="margin-top:6px">
+<div class="panel"><div class="sectionhead"><h2>If the starting pitcher is scratched</h2><span class="muted">Top 5 on this date</span></div><div id="starters"></div><p class="muted" style="margin:8px 0 0">Each scenario swaps the named starter for a spot starter (rating at the 90th percentile of all 2026 starts, about replacement level) and keeps everything else in our model the same. It is an approximation; a real scratch should trigger a fresh forecast.</p></div>
+<div class="panel"><div class="sectionhead"><h2>Which factors really help</h2><button class="link" data-go="how:perf">Full test</button></div><p class="muted" style="margin:0 0 10px">Each bar is how much that input on its own improves on home field alone across 4,859 test games in 2025–26.</p><div id="factors"></div></div>
+</div>
+</section>
+
+<section id="game" hidden>
+<button class="back" id="backBtn">← All games</button>
+<div id="gameBody"></div>
 </section>
 
 <section id="teams" hidden><div class="panel">
@@ -92,14 +117,12 @@ button.active,button[aria-pressed=true]{background:var(--accent);color:#0b1523;f
 <div class="controls"><label class="muted">Sort <select id="teamSort"><option value="elo27">2027 preseason Elo</option><option value="w">2026 wins</option><option value="off">Offense</option><option value="prev">Run prevention</option><option value="sp">Rotation</option><option value="pen">Bullpen</option></select></label></div>
 <div class="scroll"><table><thead><tr><th>Team</th><th>2026</th><th>Run diff</th><th>Pythag</th><th>Elo (rk)</th><th>2027 Elo</th><th>Offense (rk)</th><th>Run prevention (rk)</th><th>Rotation (rk)</th><th>Bullpen (rk)</th><th>Park factor</th></tr></thead><tbody id="teamBody"></tbody></table></div>
 </div></section>
-
 <section id="pitchers" hidden><div class="panel">
 <h2>Starting pitchers · 2026</h2>
 <p class="muted">10+ starts. Model rating is the starter input at his last 2026 start: strikeout, walk, home-run, ball-in-play and extra-base rates, each shrunk toward league average by how quickly it stabilises, weighted toward recent starts and turned into an ERA-style number. Pitchers with little history are pulled toward replacement level. Season wOBA-allowed ERA is the raw 2026 result on the same scale, so the gap between the two shows luck.</p>
 <div class="controls"><input id="pQ" placeholder="Search pitcher or team" aria-label="Search pitchers"></div>
 <div class="scroll" style="max-height:620px"><table><thead><tr><th>Pitcher</th><th class="l">Team</th><th class="l">T</th><th>GS</th><th>BF</th><th>Model rating</th><th>2026 result</th><th>K%</th><th>BB%</th><th>K−BB%</th><th>HR/BF</th><th>GB%</th><th>BF/start</th><th>Pitches</th></tr></thead><tbody id="pBody"></tbody></table></div>
 </div></section>
-
 <section id="hitters" hidden><div class="panel">
 <h2>Hitters · 2026</h2>
 <p class="muted">250+ plate appearances. Model rating is the hitter's input at his last 2026 lineup appearance on a wRC+ style scale (100 = average), shrunk the same way as pitchers. Lineup strength in each game also adds a platoon edge of about <span id="platoon"></span> wOBA for opposite-handed (or switch) hitters.</p>
@@ -107,22 +130,46 @@ button.active,button[aria-pressed=true]{background:var(--accent);color:#0b1523;f
 <div class="scroll" style="max-height:620px"><table><thead><tr><th>Hitter</th><th class="l">Team</th><th class="l">B</th><th>PA</th><th>Model rating</th><th>2026 wRC+ style</th><th>AVG</th><th>OBP</th><th>SLG</th><th>wOBA</th><th>ISO</th><th>HR</th><th>K%</th><th>BB%</th><th>GB%</th></tr></thead><tbody id="hBody"></tbody></table></div>
 </div></section>
 
-<section id="lab" hidden><div class="panel">
+<section id="how" hidden>
+<div class="panel"><h2>How the model works</h2>
+<p style="margin:0 0 6px">Every 2026 game here is a retrospective replay from a model frozen at the end of 2024, using only what was known before each first pitch. These tabs hold the full scorecards, the model lab, every test game, which inputs earn their place, and where the data comes from.</p>
+<details><summary class="muted" style="cursor:pointer">Words used on these pages</summary>
+<dl class="gloss">
+<dt>Accuracy score (Brier)</dt><dd>Average squared miss of the win chance: 0.25 is a coin flip, lower is better.</dd>
+<dt>Log loss</dt><dd>Another accuracy score that punishes confident misses harder. Lower is better.</dd>
+<dt>Elo</dt><dd>A team rating that rises with wins and falls with losses, adjusted for margin and opponent.</dd><dt>Early lock (E0)</dt><dd>The forecast made in the morning, before lineups are posted, using each team's previous lineup.</dd>
+<dt>Holdout / test games</dt><dd>Games the model never saw while it was being built.</dd>
+<dt>Locked forecast</dt><dd>A forecast saved with a timestamp before the game starts and never edited afterwards.</dd>
+<dt>95% range</dt><dd>The margin of error. If it includes zero, the two forecasts are too close to call.</dd>
+
+</dl></details>
+</div>
+<div class="tabs" id="howTabs"><button data-how="score" class="active">Scorecard</button><button data-how="lab">Model lab</button><button data-how="history">Test games</button><button data-how="perf">Inputs &amp; calibration</button><button data-how="lessons">Lessons</button><button data-how="data">Data &amp; method</button></div>
+<div data-hp="score"><div id="kpis" class="grid"></div>
+<section class="panel" aria-labelledby="recTitle">
+<div class="sectionhead"><h2 id="recTitle">Standing records</h2><span class="muted">Holdout seasons, coefficients frozen before 2025</span></div>
+<div class="scroll"><table><thead><tr><th>Model</th><th>2026 record</th><th>Win %</th><th>Last 30 days</th><th>September</th><th>2026 Brier</th><th>2025 record</th><th>2025 Brier</th></tr></thead><tbody id="recBody"></tbody></table></div>
+<p class="muted" style="margin:8px 0 0">Records count the side each model rated above 50%. Brier is the average squared miss on the win probability: lower is better and 0.250 is a coin flip. In baseball even good models sit near 0.240, because the better team wins only about 55–60% of the time.</p>
+</section>
+<section class="panel" aria-labelledby="mtTitle">
+<div class="sectionhead"><h2 id="mtTitle">Models vs simple baselines</h2><span class="muted" id="mtSub"></span></div>
+<div class="scroll"><table><thead><tr><th>Model</th><th>Picks right</th><th>Brier</th><th>Gap vs home field only</th><th>Gap vs Elo only</th><th>Log loss</th></tr></thead><tbody id="mtBody"></tbody></table></div>
+<p class="muted" style="margin:8px 0 0">A negative gap means the model beat the baseline. The 95% range comes from resampling games; a range entirely below zero is a real improvement. The sportsbook comparison used for the NHL and NFL models is not in v1 because no MLB odds history could be loaded here (see Data &amp; method).</p>
+</section></div>
+<div data-hp="lab" hidden><div class="panel">
 <h2>Model Lab · <span id="labDate"></span></h2>
 <p class="muted">All columns are home-win chances. A traditional (Elo, record, run differential), B team sabermetrics (offense and pitching wOBA, defense, K−BB, baserunning, bullpen), C matchup (today's starters, confirmed lineups against the starter's hand, bullpen quality and fatigue), D context only (rest, travel, time zones, day after night, schedule density, weather; it knows nothing about team strength so it hugs the home-field rate). E combines every input. E0 is the same model fitted on the lineup a team used in its previous game, which is what a morning forecast knows before lineups post.</p>
 <div class="controls"><button id="copyLab">Copy day's forecast CSV</button><span class="muted" id="copyMsg" role="status"></span></div>
 <div class="scroll"><table><thead><tr><th>Game</th><th>A</th><th>B</th><th>C</th><th>D</th><th>E0 early</th><th>E (main)</th><th>Elo</th><th>Proj. score</th><th>Total</th><th>Home −1.5</th><th>F5 home lead</th><th>No run 1st</th><th>Final</th></tr></thead><tbody id="labBody"></tbody></table></div>
-</div></section>
-
-<section id="history" hidden><div class="panel">
+</div></div>
+<div data-hp="history" hidden><div class="panel">
 <h2>Holdout games · 2025 and 2026</h2>
 <p class="muted">Retrospective predictions from coefficients frozen at the end of 2024. These are not timestamped pregame locks; live locks start with 2027 Opening Day.</p>
 <div class="controls"><input id="histQ" placeholder="Filter team, pitcher or date" aria-label="Filter history"><select id="histSeason" aria-label="Season"><option value="">Both seasons</option><option>2026</option><option>2025</option></select></div>
 <div class="scroll" style="max-height:560px"><table class="stack"><thead><tr><th>Date</th><th class="l">Game</th><th class="l">Starters</th><th>Final</th><th>Model E (home)</th><th>Elo (home)</th><th class="l">E pick</th></tr></thead><tbody id="histBody"></tbody></table></div>
 <p class="muted" id="histCount"></p>
-</div></section>
-
-<section id="performance" hidden>
+</div></div>
+<div data-hp="perf" hidden>
 <div class="panel"><h2>Does each input earn its place?</h2>
 <p class="muted">Tier is where the stats inventory placed each input. "Alone" is how much that input by itself improves on home field only over the 2025–26 holdout (Brier points × 1000). "Drop" is how much worse model E gets without it; inputs overlap heavily, so most drop costs are near zero.</p>
 <div class="scroll"><table><thead><tr><th>Input</th><th class="l">Inventory tier</th><th>Predictive value alone</th><th></th><th>Cost of dropping it from E</th></tr></thead><tbody id="facBody"></tbody></table></div>
@@ -133,9 +180,8 @@ button.active,button[aria-pressed=true]{background:var(--accent);color:#0b1523;f
 <div class="panel"><h2>Runs, totals, run line, first five and first inning</h2><div class="scroll"><table><thead><tr><th>Output</th><th>Model</th><th>Naive baseline</th><th class="l">Reading</th></tr></thead><tbody id="sideBody"></tbody></table></div>
 <h3>Do projected totals separate high- and low-scoring games?</h3><div class="scroll"><table><thead><tr><th>Projected total, fifths</th><th>Projected</th><th>Actual runs</th></tr></thead><tbody id="quintBody"></tbody></table></div></div>
 <div class="panel"><h2>Model E weights</h2><p class="muted">Standardised logistic coefficients for home minus away; positive favours the home side when home is higher on that input. Lower is better for pitching wOBA inputs, so those carry negative weights.</p><div id="coefBars" class="why"></div></div>
-</section>
-
-<section id="lessons" hidden><div class="panel">
+</div>
+<div data-hp="lessons" hidden><div class="panel">
 <h2>What we carried over from the NHL and NFL models</h2>
 <p class="muted">Each row is something the hockey or football work taught us, and what v1 of the baseball model does about it.</p>
 <div class="scroll"><table class="stack"><thead><tr><th class="l">Lesson</th><th class="l">Where it came from</th><th class="l">What MLB v1 does</th></tr></thead><tbody id="lesBody"></tbody></table></div>
@@ -143,9 +189,8 @@ button.active,button[aria-pressed=true]{background:var(--accent);color:#0b1523;f
 <div class="panel"><h2>Factors beyond the stats inventory</h2>
 <p class="muted">Inputs we have discussed for the other sports that the PDF does not list, and how each is handled here.</p>
 <div class="scroll"><table class="stack"><thead><tr><th class="l">Factor</th><th class="l">Status in v1</th><th class="l">Result so far</th></tr></thead><tbody id="extraBody"></tbody></table></div>
-</div></section>
-
-<section id="data" hidden><div class="panel">
+</div></div>
+<div data-hp="data" hidden><div class="panel">
 <h2>Data coverage and method</h2>
 <div id="method"></div>
 <h3>Stats inventory coverage</h3>
@@ -154,9 +199,10 @@ button.active,button[aria-pressed=true]{background:var(--accent);color:#0b1523;f
 <p><a href="https://www.retrosheet.org/">Retrosheet</a> event files and game logs, 2010–2026, via the <a href="https://github.com/chadwickbureau/retrosheet">Chadwick Bureau mirror</a>: every plate appearance, pitch sequence, lineup, starter, umpire, park, game-time temperature and wind. The information used here was obtained free of charge from and is copyrighted by Retrosheet.</p>
 <h3>Known gaps</h3>
 <ul id="gaps"></ul>
-</div></section>
+</div></div>
+</section>
 
-<footer>MLB Game Intelligence v1.0 · Research model built on free Retrosheet data · Not betting advice</footer>
+<footer>MLB Game Intelligence Beta · Research model built on free Retrosheet data · Not betting advice</footer>
 </main>
 <script>
 {
@@ -166,95 +212,228 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const pct=(x,d=0)=>x==null?'—':(x*100).toFixed(d)+'%';
 const n=(x,d=3)=>x==null?'—':(+x).toFixed(d);
 const sgn=(x,d=1)=>x==null?'—':(x>0?'+':'')+(+x).toFixed(d);
+const barCol=t=>{const c=COL[t]||'#6d8299';const v=parseInt(c.slice(1),16),l=(v>>16)*.3+((v>>8)&255)*.59+(v&255)*.11;return l<70?'#8fb4d6':c};
 const badge=(t,c='')=>`<span class="badge ${c}" style="background:${COL[t]||'#334'}">${esc(t)}</span>`;
 const fmtDate=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
-let D,G=[],HIST=[],dates=[],day,sel;
+const logit=p=>Math.log(p/(1-p)), inv=x=>1/(1+Math.exp(-x));
+const ord=k=>k+(['th','st','nd','rd'][(k%100-20)%10]||['th','st','nd','rd'][k%100]||'th');
+const NAME={'Starting pitchers':'Starting pitchers','Pitching blend':'Pitching for this game','Lineups today':'Lineups today','Bullpen':'Bullpen','Team record & Elo':'Season record','Team offense/pitching':'Team hitting and pitching','Defense & running':'Defense and baserunning','Schedule & travel':'Schedule and travel','Home field':'Home field'};
+const nm=k=>NAME[k]||k;
+const size=v=>{v=Math.abs(v);return v>=.2?'Big edge':v>=.08?'Clear edge':v>=.03?'Small edge':'Slight edge'};
+let D,G=[],HIST=[],dates=[],day,sortBy='time',cur=null,gameTab='why',howTab='score',T={},FORM={},K=0.239,REPL=4.75;
 const byDate={};
-
-Promise.all([fetch('data.json').then(r=>r.json()),fetch('games2026.json').then(r=>r.json())]).then(([d,g])=>{D=d;G=g;init()}).catch(e=>{$('stamp').textContent='Could not load data: '+e.message});
+Promise.all([fetch('data.json').then(r=>r.json()),fetch('games2026.json').then(r=>r.json())]).then(([d,g])=>{D=d;G=g;init()}).catch(e=>{$('chips').innerHTML=`<span class="chip alert">Could not load data: ${esc(e.message)}</span>`});
 fetch('history.json').then(r=>r.json()).then(h=>{HIST=h;if(D)renderHistory()}).catch(()=>{});
 
 function init(){
-  const ev=D.eval,H=Object.fromEntries(ev.hold.map(r=>[r.key,r]));
+  T=Object.fromEntries(D.teams.map(t=>[t.team,t]));
   G.forEach(g=>(byDate[g.date]??=[]).push(g)); dates=Object.keys(byDate).sort();
-  $('stamp').textContent=`Built ${D.stamp} · play-by-play through ${D.season_end} · model E frozen on 2015–2024 (${ev.n_train.toLocaleString()} games)`;
+  // Starting-pitcher scale: the model's pitcher push per point of ERA-style rating
+  const xs=G.map(g=>[g.why['Starting pitchers']+g.why['Pitching blend'],g.sp_a.era-g.sp_h.era]).filter(x=>Math.abs(x[1])>.3);
+  if(xs.length){let a=0,b=0;xs.forEach(([y,x])=>{a+=x*y;b+=x*x});K=a/b}
+  const eras=G.flatMap(g=>[g.sp_h.era,g.sp_a.era]).sort((a,b)=>a-b);REPL=eras[Math.floor(eras.length*.9)];
+  $('chips').innerHTML=[`Built ${esc(D.stamp.replace(' UTC',' UTC'))}`,`2026 season complete (ended ${fmtDate(D.season_end)})`,['No MLB betting lines loaded yet',1],['Live locked forecasts start on 2027 Opening Day',1]].map(c=>Array.isArray(c)?`<span class="chip alert">${esc(c[0])}</span>`:`<span class="chip">${esc(c)}</span>`).join('');
+  day=dates[dates.length-1];
+  $('dateSel').min=dates[0];$('dateSel').max=dates[dates.length-1];
+  $('dateSel').addEventListener('change',e=>{const v=e.target.value;day=dates.find(d=>d>=v)||dates[dates.length-1];renderToday()});
+  $('prevDay').addEventListener('click',()=>{const i=dates.indexOf(day);if(i>0){day=dates[i-1];renderToday()}});
+  $('nextDay').addEventListener('click',()=>{const i=dates.indexOf(day);if(i<dates.length-1){day=dates[i+1];renderToday()}});
+  $('sortSel').addEventListener('change',e=>{sortBy=e.target.value;renderCards()});
+  document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.tab)));
+  document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{const[v,s]=b.dataset.go.split(':');howTab=s;go(v)}));
+  document.querySelectorAll('[data-how]').forEach(b=>b.addEventListener('click',()=>{howTab=b.dataset.how;renderHowTab();history.replaceState(null,'','#how-'+howTab)}));
+  $('backBtn').addEventListener('click',()=>go('today'));
+  addEventListener('hashchange',route);
+  $('platoon').textContent=n(D.platoon,3);
+  renderScoreTables(); renderToday(); renderTeams(); renderPlayers(); renderHistory(); renderPerf(); renderLessons(); renderData();
+  $('teamSort').addEventListener('change',renderTeams);$('pQ').addEventListener('input',renderPlayers);$('hQ').addEventListener('input',renderPlayers);
+  $('histQ').addEventListener('input',renderHistory);$('histSeason').addEventListener('change',renderHistory);$('copyLab').addEventListener('click',copyLab);
+  route();
+  addEventListener('claude:export',e=>e.detail.setRows('#cards',(byDate[day]||[]).map(g=>{const f=fav(g);return {Date:g.date,Game:`${g.away} at ${g.home}`,'Away SP':g.sp_a.name,'Home SP':g.sp_h.name,Favorite:f.t,'Win chance':pct(f.p,1),'Proj score':`${g.away} ${g.mu_a} – ${g.home} ${g.mu_h}`,Final:`${g.away} ${g.ar} – ${g.home} ${g.hr}`,'Top reasons':top(g,3).map(([k,v])=>`${nm(k)} (${v>=0?g.home:g.away})`).join('; ')}})));
+}
+
+// ---------- routing ----------
+const OLD={slate:'today',lab:'how-lab',history:'how-history',performance:'how-perf',lessons:'how-lessons',data:'how-data'};
+const gid=g=>'game-'+g.id.toLowerCase();
+function route(){
+  let h=location.hash.slice(1)||'today'; h=OLD[h]||h;
+  if(h.startsWith('game-')){const g=G.find(x=>gid(x)===h);if(g){cur=g.id;day=g.date;show('game');renderGame();return}h='today'}
+  if(h.startsWith('how-')){howTab=h.slice(4);h='how'}
+  show($(h)?h:'today');
+}
+function go(v){if(v==='how'){show('how');history.replaceState(null,'','#how-'+howTab)}else{show(v);history.replaceState(null,'','#'+v)}scrollTo({top:0})}
+function show(v){
+  ['today','game','teams','pitchers','hitters','how'].forEach(s=>$(s).hidden=s!==v);
+  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===v||(v==='game'&&b.dataset.tab==='today')));
+  if(v==='how')renderHowTab();
+}
+function renderHowTab(){
+  if(!document.querySelector(`[data-hp="${howTab}"]`))howTab='score';
+  document.querySelectorAll('[data-hp]').forEach(p=>p.hidden=p.dataset.hp!==howTab);
+  document.querySelectorAll('[data-how]').forEach(b=>{b.classList.toggle('active',b.dataset.how===howTab);b.setAttribute('aria-pressed',b.dataset.how===howTab)});
+}
+
+// ---------- helpers ----------
+const fav=g=>g.E>=.5?{t:g.home,p:g.E,o:g.away,home:1}:{t:g.away,p:1-g.E,o:g.home,home:0};
+const won=(g,p)=>(p>=.5)===(g.hr>g.ar);
+const label=p=>p>=.62?{t:'Strong favorite',c:'strong'}:p>=.54?{t:'Lean',c:'lean'}:{t:'Toss-up',c:''};
+const top=(g,k)=>Object.entries(g.why).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,k);
+const rec=t=>T[t]?`${T[t].w}-${T[t].l}`:'';
+function scenario(g,side){
+  const sp=side==='h'?g.sp_h:g.sp_a, team=side==='h'?g.home:g.away;
+  if(sp.era>=REPL)return {team,sp,now:side==='h'?g.E:1-g.E,ifOut:side==='h'?g.E:1-g.E,swing:0};
+  const d=(REPL-sp.era)*K*(side==='h'?-1:1), pn=inv(logit(g.E)+d);
+  return {team,sp,now:side==='h'?g.E:1-g.E,ifOut:side==='h'?pn:1-pn,swing:(side==='h'?g.E-pn:pn-g.E)};
+}
+
+// ---------- Today ----------
+function renderToday(){
+  const gs=byDate[day]||[];
+  $('dateSel').value=day; $('slateTitle').textContent=fmtDate(day)+', 2026 · '+gs.length+' games'; $('labDate').textContent=fmtDate(day)+', 2026';
+  renderGlance(gs); renderScoreCard(); renderCards(); renderStarters(gs); renderFactors(); renderLab();
+}
+function renderGlance(gs){
+  if(!gs.length){$('glance').innerHTML='<li>No games on this date.</li>';return}
+  const fs=gs.map(g=>[g,fav(g)]).sort((a,b)=>b[1].p-a[1].p), out=[];
+  out.push(`The 2026 season is over, so this is a look back. Use the arrows to browse any day; live forecasts return on 2027 Opening Day.`);
+  const right=gs.filter(g=>won(g,g.E)).length; out.push(`On this date our model picked <b>${right} of ${gs.length}</b> winners.`);
+  const [g1,f1]=fs[0]; out.push(`Most confident pick: <b>${esc(f1.t)}</b> ${f1.home?'vs':'at'} ${esc(f1.o)}, ${pct(f1.p)}. ${won(g1,g1.E)?'It won':'It lost'} ${Math.max(g1.ar,g1.hr)}–${Math.min(g1.ar,g1.hr)}.`);
+  const sc=gs.flatMap(g=>['a','h'].map(s=>scenario(g,s))).sort((a,b)=>b.swing-a.swing)[0];
+  if(sc&&sc.swing>.01)out.push(`Most pitcher-dependent: <b>${esc(sc.sp.name)}</b> (${esc(sc.team)}). A spot starter would drop ${esc(sc.team)} from ${pct(sc.now)} to ${pct(sc.ifOut)}.`);
+  $('glance').innerHTML=out.map(x=>`<li>${x}</li>`).join('');
+}
+function renderScoreCard(){
+  const E=D.records.find(r=>r.key==='E'), L=D.records.find(r=>r.key==='elo'), Hm=D.records.find(r=>r.key==='home'), H=D.eval.hold.find(r=>r.key==='E');
+  const wp=r=>r.w/(r.w+r.l);
+  const row=(l,a,b,c)=>`<span>${l}</span><b>${a}</b><b style="font-size:20px;opacity:.8">${b}</b><b style="font-size:20px;opacity:.6">${c}</b>`;
+  $('scoreTitle').textContent='Scorecard against simple baselines';
+  $('score').innerHTML=`<div class="score s3"><span class="h"></span><span class="h">Our model</span><span class="h">Elo only</span><span class="h">Home team</span>
+  ${row('2026 season, picks right',`${E.s2026.w}–${E.s2026.l}`,`${L.s2026.w}–${L.s2026.l}`,`${Hm.s2026.w}–${Hm.s2026.l}`)}
+  ${row('Win rate',pct(wp(E.s2026),1),pct(wp(L.s2026),1),pct(wp(Hm.s2026),1))}
+  ${row('September',`${E.sept.w}–${E.sept.l}`,`${L.sept.w}–${L.sept.l}`,`${Hm.sept.w}–${Hm.sept.l}`)}
+  ${row('<abbr title="Brier score: 0.25 is a coin flip, lower is better">Accuracy score</abbr> (lower is better)',n(E.s2026.brier),n(L.s2026.brier),n(Hm.s2026.brier))}</div>
+  <div class="verdict">Across ${H.n.toLocaleString()} test games in 2025–26, our model was ${H.gap_elo_hi<0?'clearly':'slightly'} more accurate than Elo alone and ${H.gap_home_hi<0?'clearly':'slightly'} better than always picking the home team. Baseball is close to a coin flip: even good models pick about 56% of winners.</div>
+  <p class="muted" style="margin:8px 0 0"><b style="color:var(--ink)">Not yet against the betting market:</b> no MLB odds history could be loaded, so there is no market comparison yet. The model was frozen before 2025, so every game here is an honest test; timestamped locks before first pitch start on 2027 Opening Day.</p>`;
+}
+function card(g){
+  const f=fav(g), L=label(f.p), why=top(g,3), mx=Math.max(.15,...why.map(x=>Math.abs(x[1]))), ok=won(g,g.E);
+  const tags=`<span class="lbl ${L.c}">${L.t}</span> <span class="lbl ${ok?'':'gap'}">${ok?'Pick right':'Pick wrong'} · ${g.ar}–${g.hr}</span>`;
+  return `<button class="card${L.c?'':' quiet'}" data-g="${g.id}" aria-label="Open ${esc(g.away)} at ${esc(g.home)}">
+  <div class="ctop"><span>${esc(g.time||'')} · ${esc(g.park)}</span><span>${tags}</span></div>
+  <div class="teams"><span class="tm">${badge(g.away,'sm')}<span>${esc(g.away)} <small>${esc(g.sp_a.name.split(' ').slice(-1)[0])}</small></span></span><span class="muted">at</span><span class="tm r"><span>${esc(g.home)} <small>${esc(g.sp_h.name.split(' ').slice(-1)[0])}</small></span>${badge(g.home,'sm')}</span></div>
+  <div class="teams"><span class="big" style="opacity:${g.E<.5?1:.55}">${pct(1-g.E)}</span><span class="muted">${n(g.mu_a,1)}–${n(g.mu_h,1)}</span><span class="big" style="text-align:right;opacity:${g.E>=.5?1:.55}">${pct(g.E)}</span></div>
+  <div class="probbar"><span style="width:${(1-g.E)*100}%;background:${barCol(g.away)}"></span><span style="flex:1;background:${barCol(g.home)}"></span></div>
+  <div class="muted" style="margin-top:2px">Why the model leans</div>
+  <div class="mini">${why.map(([k,v])=>{const t=v>=0?g.home:g.away;return `<span>${esc(nm(k))}</span><span class="t"><i style="width:${Math.abs(v)/mx*100}%;background:${barCol(t)}"></i></span><span style="text-align:right">${esc(t)}</span>`}).join('')}</div>
+  </button>`;
+}
+function renderCards(){
+  let gs=byDate[day]||[];
+  if(sortBy==='conf')gs=[...gs].sort((a,b)=>fav(b).p-fav(a).p);
+  if(sortBy==='gap')gs=[...gs].sort((a,b)=>Math.max(...['a','h'].map(s=>scenario(b,s).swing))-Math.max(...['a','h'].map(s=>scenario(a,s).swing)));
+  $('cards').innerHTML=gs.length?gs.map(card).join(''):'<p class="muted">No games on this date.</p>';
+  $('cards').querySelectorAll('[data-g]').forEach(b=>b.addEventListener('click',()=>openGame(b.dataset.g)));
+}
+function openGame(id){cur=id;gameTab='why';const g=G.find(x=>x.id===id);history.replaceState(null,'','#'+gid(g));show('game');renderGame();scrollTo({top:0})}
+const srow=(s,g)=>`<div class="srow">${badge(s.team,'sm')}<div><b>${esc(s.sp.name)}</b> <span class="muted">rating ${n(s.sp.era,2)}</span><div class="muted">${esc(g.away)} at ${esc(g.home)} · if scratched for a spot starter (${n(REPL,2)})</div></div><div style="text-align:right"><span class="delta">${pct(s.now)} → ${pct(s.ifOut)}</span><div class="muted">${esc(s.team)} win chance</div></div></div>`;
+function renderStarters(gs){
+  const all=gs.flatMap(g=>['a','h'].map(s=>[scenario(g,s),g])).sort((a,b)=>b[0].swing-a[0].swing).slice(0,5);
+  $('starters').innerHTML=`<p class="muted" style="margin:0">Games that lean hardest on the starting pitcher</p>${all.map(([s,g])=>srow(s,g)).join('')}`;
+}
+function renderFactors(){
+  const F=[...D.eval.factors].sort((a,b)=>b.alone_gain-a.alone_gain), mx=F[0].alone_gain;
+  const word=x=>x>=mx*.5?'Helps a lot':x>=mx*.2?'Helps some':x>mx*.03?'Helps a little':'Barely registers';
+  const cap={'Helps a lot':5,'Helps some':3,'Helps a little':2,'Barely registers':3}, cnt={}, shown=[];
+  F.forEach(f=>{const w=word(f.alone_gain);cnt[w]=(cnt[w]||0)+1;if(cnt[w]<=cap[w])shown.push(f)});
+  $('factors').innerHTML=`<div class="hbar">${shown.map(f=>`<span>${esc(f.factor)}</span><span class="t"><i style="width:${Math.max(1,f.alone_gain/mx*100)}%"></i></span><span class="muted" style="text-align:right">${word(f.alone_gain)}</span>`).join('')}</div>
+  <p class="muted" style="margin:10px 0 0">Showing ${shown.length} of ${F.length} inputs. Pitching (starter plus bullpen), run prevention and results-based team strength carry the signal, and they overlap, so dropping any one of them costs little. Rest, travel, time zones and day-after-night barely register; they stay in the model at tiny weights.</p>`;
+}
+
+// ---------- Game page ----------
+const blend=s=>s.len;
+function reasonText(k,g,t){
+  const o=t===g.home?g.away:g.home, home=t===g.home, sA=home?g.sp_h:g.sp_a, sB=home?g.sp_a:g.sp_h, A=home?g.t_h:g.t_a, B=home?g.t_a:g.t_h;
+  const mix=(s,tm)=>(s.era*s.len+tm.pen*(9-s.len))/9;
+  switch(k){
+    case 'Starting pitchers':return `${sA.name} (rating ${n(sA.era,2)}, ${pct(sA.k,0)} strikeouts) outclasses ${sB.name} (${n(sB.era,2)}, ${pct(sB.k,0)}). Ratings are ERA-style: lower is better.`;
+    case 'Pitching blend':return `Counting each starter's expected innings (${n(sA.len,1)} vs ${n(sB.len,1)}) and the bullpen for the rest, ${t}'s staff projects to allow ${n(mix(sA,A),2)} runs per nine against ${n(mix(sB,B),2)} for ${o}.`;
+    case 'Lineups today':return `${t}'s lineup today rates ${n(A.lu,0)} (100 is league average) against ${o}'s ${n(B.lu,0)}, after the platoon matchup with the opposing starter.`;
+    case 'Bullpen':return `${t}'s bullpen rates ${n(A.pen,2)} (ERA-style) to ${o}'s ${n(B.pen,2)}${B.p3>A.p3+40?`, and ${o}'s pen threw ${B.p3} pitches in the last three days`:''}.`;
+    case 'Team record & Elo':return `${t} has been the stronger team: Elo ${Math.round(A.elo)} and a ${pct(A.wpct,1)} win rate, against ${Math.round(B.elo)} and ${pct(B.wpct,1)} for ${o}.`;
+    case 'Team offense/pitching':return `${t} hits better and prevents more runs: offense ${n(A.off,0)} and run prevention ${n(A.prev,2)}, against ${n(B.off,0)} and ${n(B.prev,2)} for ${o}.`;
+    case 'Defense & running':return `${t}'s defense turns ${pct(A.der,1)} of balls in play into outs, against ${pct(B.der,1)} for ${o}.`;
+    case 'Schedule & travel':return `${t} has the schedule edge${B.travel?`: ${o} travelled ${Math.round(B.travel).toLocaleString()} km${B.tz?` across ${Math.abs(B.tz)} time zone${Math.abs(B.tz)>1?'s':''}`:''}`:''}${B.dan?`, and ${o} plays a day game after a night game`:''}.`;
+    case 'Home field':return `${g.home} bats last at home in ${g.park}.`;
+  }
+  return `${nm(k)} favors ${t}.`;
+}
+function verdict(g){
+  const f=fav(g), F=f.t, O=f.o, p=f.p, fs=F===g.home?g.mu_h:g.mu_a, os=F===g.home?g.mu_a:g.mu_h;
+  const strength=p>=.62?'a strong favorite by baseball standards':p>=.54?'a modest favorite':'a slight favorite in what is close to a coin flip';
+  const pro=Object.entries(g.why).filter(([k,v])=>(v>=0)===(F===g.home)).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
+  const con=Object.entries(g.why).filter(([k,v])=>(v>=0)!==(F===g.home)).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
+  const sF=scenario(g,F===g.home?'h':'a');
+  const sp=sF.swing>.01?`If ${sF.sp.name} had been scratched for a spot starter, ${F} would drop to about ${pct(sF.ifOut)}.`:'';
+  const ok=won(g,g.E), res=`Result: ${g.hr>g.ar?g.home:g.away} won ${Math.max(g.ar,g.hr)}–${Math.min(g.ar,g.hr)}, so the pick was ${ok?'right':'wrong'}.`;
+  const counter=con.length&&Math.abs(con[0][1])>=.03?` ${O}'s best counter was ${nm(con[0][0]).toLowerCase()}.`:'';
+  const list=pro.slice(0,3).map(x=>nm(x[0]).toLowerCase()).join(', ').replace(/, ([^,]*)$/,' and $1');
+  return {F,O,p,pro,con,text:`Our model made ${F} ${strength} ${f.home?'at home against':'at'} ${O}, winning about ${pct(p)} of the time, with a projected score of ${F} ${n(fs,1)}, ${O} ${n(os,1)}. The pitching matchup was ${g.sp_a.name} for ${g.away} against ${g.sp_h.name} for ${g.home}. Most of the edge came from ${list}.${counter} ${sp} ${res}`};
+}
+const tile=(l,v,s='')=>`<div class="tile"><span class="muted">${l}</span><strong>${v}</strong>${s?`<span class="muted">${s}</span>`:''}</div>`;
+function renderGame(){
+  const g=G.find(x=>x.id===cur); if(!g)return;
+  const V=verdict(g), mxp=Math.max(.15,...V.pro.slice(0,3).map(x=>Math.abs(x[1])));
+  const tabs=[['why','All factors'],['sp','Starting pitchers'],['lu','Lineups'],['team','Teams & bullpens'],['ctx','Park, weather & umpire'],['out','Run line, totals, F5']];
+  let body='';
+  if(gameTab==='why'){
+    const w=Object.entries(g.why),mx=Math.max(.15,...w.map(x=>Math.abs(x[1])));
+    body=`<p class="muted">Each bar is that group's push on our model, toward ${esc(g.home)} (right) or ${esc(g.away)} (left). Home field is the fixed multi-season prior.</p><div class="why">${w.map(([k,v])=>`<span>${esc(nm(k))}</span><span class="track"><span class="mid"></span><i style="${v>=0?`left:50%;width:${v/mx*50}%`:`right:50%;width:${-v/mx*50}%`};background:${barCol(v>=0?g.home:g.away)}"></i></span><span style="text-align:right">${v>=0?esc(g.home):esc(g.away)} ${Math.abs(v).toFixed(2)}</span>`).join('')}</div>
+    <div class="statgrid">${[['Our model',`${esc(g.home)} ${pct(g.E,1)}`],['Early lock (projected lineups)',`${esc(g.home)} ${pct(g.E0,1)}`],['Elo only',`${esc(g.home)} ${pct(g.elo,1)}`],['Sub-models A/B/C/D',`${pct(g.A)} · ${pct(g.B)} · ${pct(g.C)} · ${pct(g.D)}`]].map(x=>tile(x[0],x[1])).join('')}</div>`;
+  } else if(gameTab==='sp'){
+    const c=(t,s,side)=>{const sc=scenario(g,side);return `<div class="tile"><span class="muted">${esc(t)} starter · throws ${esc(s.hand)}</span><strong>${esc(s.name)}</strong>
+      <div class="statgrid" style="grid-template-columns:repeat(2,minmax(0,1fr))">${[['Model rating (ERA-style)',n(s.era,2)],['Strikeout rate',pct(s.k,1)],['Walk rate',pct(s.bb,1)],['Expected innings',n(s.len,1)],['Days since last outing',s.rest>=30?'30+':s.rest],['Pitches last outing',s.lastpit||'—']].map(x=>tile(x[0],x[1])).join('')}</div>
+      ${s.bf<150?'<span class="pill alert">Limited history: rating pulled toward replacement level</span>':''}${s.rest<4?' <span class="pill alert">Short rest</span>':''}
+      <div style="margin-top:10px;font-size:14px">With ${esc(s.name)}: <b>${esc(t)} ${pct(sc.now)}</b><br>If scratched for a spot starter (rating ${n(REPL,2)}): <b>${esc(t)} ${pct(sc.ifOut)}</b></div></div>`};
+    body=`<div class="two">${c(g.away,g.sp_a,'a')}${c(g.home,g.sp_h,'h')}</div><p class="muted">Probable pitchers are announced days ahead, so this input is reliable for the early lock. Scenarios swap only the starter's rating in our model (approximate); a late scratch should trigger a re-run.</p>`;
+  } else if(gameTab==='lu'){
+    const t=(team,L,sp)=>`<div><h3>${badge(team)} ${esc(team)} vs ${esc(sp.name)} (${esc(sp.hand)}HP)</h3><div class="scroll"><table><thead><tr><th>#</th><th class="l">Batter</th><th class="l">Bats</th><th>Rating</th><th class="l">Platoon</th></tr></thead><tbody>${L.map((b,i)=>`<tr><td>${i+1}</td><td class="l">${esc(b[0])}</td><td class="l">${esc(b[1])}</td><td class="${b[2]>=115?'good':b[2]<=85?'bad':''}">${n(b[2],0)}</td><td class="l">${b[3]?'<span class="pill on">edge</span>':''}</td></tr>`).join('')}</tbody></table></div></div>`;
+    body=`<div class="two">${t(g.away,g.lu_a,g.sp_h)}${t(g.home,g.lu_h,g.sp_a)}</div><div class="statgrid">${[[`${esc(g.away)} lineup (confirmed)`,n(g.t_a.lu,0)],[`${esc(g.away)} projected (last game's)`,n(g.t_a.lup,0)],[`${esc(g.home)} lineup (confirmed)`,n(g.t_h.lu,0)],[`${esc(g.home)} projected (last game's)`,n(g.t_h.lup,0)]].map(x=>tile(x[0],x[1])).join('')}</div><p class="muted">Ratings are wRC+ style, before the platoon edge. Lineup strength weights each slot by its expected plate appearances.</p>`;
+  } else if(gameTab==='team'){
+    const rows=[['Elo','elo',0],['Season win % (shrunk)','wpct',3],['Games played','gp',0],['Run differential form (per game)','rd',2],['Offense (wRC+ style)','off',0],['Run prevention (ERA-style)','prev',2],['Defense: outs on balls in play','der',3],['Bullpen quality (ERA-style)','pen',2],['Bullpen pitches, last 3 days','p3',0],['Bullpen pitches yesterday','p1',0],['Days since last game','rest',0],['Travel since last game (km)','travel',0],['Time zones moved','tz',0],['Day game after night game','dan',0]];
+    body=`<div class="scroll"><table><thead><tr><th>Stat</th><th>${esc(g.away)}</th><th>${esc(g.home)}</th></tr></thead><tbody>${rows.map(([l,k,d])=>`<tr><td>${l}</td><td>${k==='dan'?(g.t_a[k]?'Yes':'No'):n(g.t_a[k],d)}</td><td>${k==='dan'?(g.t_h[k]?'Yes':'No'):n(g.t_h[k],d)}</td></tr>`).join('')}</tbody></table></div><p class="muted">All values as of the morning of the game.</p>`;
+  } else if(gameTab==='ctx'){
+    body=`<div class="statgrid" style="grid-template-columns:repeat(2,minmax(0,1fr))">${[['Ballpark',esc(g.park)],['Park run factor',`${n(g.pf,3)} <span class="muted" style="font-size:13px">${g.pf>1.02?'hitter friendly':g.pf<.98?'pitcher friendly':'neutral'}</span>`],['First pitch',`${esc(g.time||'—')} · ${g.day?'day':'night'}`],['Temperature',g.dome?'Roof closed / dome':`${g.temp}°F`],['Wind',g.dome?'—':esc(g.wind.replace('tolf','out to left').replace('tocf','out to center').replace('torf','out to right').replace('fromlf','in from left').replace('fromcf','in from center').replace('fromrf','in from right').replace('ltor','left to right').replace('rtol','right to left'))],['Sky',esc(g.sky||'—')],['Home plate umpire',esc(g.ump||'—')],['Umpire run tendency',`${sgn(g.ump_runs,2)} runs/game vs expected`]].map(x=>tile(x[0],`<span style="font-size:17px">${x[1]}</span>`)).join('')}</div><p class="muted">Weather is the game-time reading Retrosheet records. Live forecasts will use a forecast at lock time instead.</p>`;
+  } else {
+    body=`<div class="statgrid">${[['Projected total',n(g.mu_a+g.mu_h,1),`actual ${g.ar+g.hr}`],[`${esc(g.home)} −1.5 covers`,pct(g.rl,1),`${esc(g.away)} +1.5 ${pct(1-g.rl,1)}`],['First five innings',`${esc(g.away)} ${pct(g.f5a)} · tie ${pct(g.f5t)} · ${esc(g.home)} ${pct(g.f5h)}`,`actual ${g.f5[0]}–${g.f5[1]}`],['No run in 1st inning',pct(g.nrfi,1),`actual ${g.i1[0]+g.i1[1]?'run scored':'no run'}`]].map(x=>tile(x[0],`<span style="font-size:18px">${x[1]}</span>`,x[2])).join('')}</div><p class="muted">Scores come from a Poisson model of each team's runs (lineup, opposing starter and bullpen, park, temperature, wind, umpire), with negative-binomial spread for the run line. See How the model works for how much these beat naive baselines.</p>`;
+  }
+  const reasons=V.pro.slice(0,3).map(([k,v],i)=>`<div class="reason"><div class="n">Reason ${i+1} · ${size(v)}</div><h3>${esc(nm(k))}</h3><div class="push"><i style="width:${Math.abs(v)/mxp*100}%;background:${barCol(V.F)}"></i></div><div style="font-size:14px">${esc(reasonText(k,g,V.F))}</div></div>`).join('');
+  const L=label(V.p), ok=won(g,g.E);
+  $('gameBody').innerHTML=`<div class="hero" style="--away:${COL[g.away]||'#345'};--home:${COL[g.home]||'#345'}"><div class="h2h"><div class="crest">${badge(g.away,'big')}<strong>${pct(1-g.E)}</strong><span>${esc(g.away)} ${rec(g.away)} · ${esc(g.sp_a.name)}</span><span class="form">Final ${g.ar}</span></div><div class="muted" style="color:#d3e2ef">at<br>${esc(fmtDate(g.date))}, 2026<br>${esc(g.time||'')} · ${esc(g.park)}</div><div class="crest">${badge(g.home,'big')}<strong>${pct(g.E)}</strong><span>${esc(g.home)} ${rec(g.home)} · ${esc(g.sp_h.name)}</span><span class="form">Final ${g.hr}</span></div></div></div>
+  <div class="panel"><div class="sectionhead"><h2>Verdict: ${esc(V.F)} ${pct(V.p)}</h2><span><span class="lbl ${L.c}">${L.t}</span> <span class="lbl ${ok?'':'gap'}">${ok?'Pick right':'Pick wrong'}</span></span></div>
+  <p class="vtext">${esc(V.text)}</p>
+  <h3 style="margin-top:16px">Top 3 reasons ${esc(V.F)} could win</h3><div class="reasons">${reasons}</div>
+  ${V.con.length?`<p class="muted" style="margin:0"><b style="color:var(--ink)">${esc(V.O)}'s case:</b> ${esc(reasonText(V.con[0][0],g,V.O))}</p>`:''}
+  <p class="muted" style="margin:8px 0 0">Records are 2026 final standings. Retrospective test forecast from the model frozen before 2025; not betting advice.</p></div>
+  <div class="tabs" role="tablist">${tabs.map(t=>`<button data-dt="${t[0]}" class="${t[0]===gameTab?'active':''}" aria-pressed="${t[0]===gameTab}">${t[1]}</button>`).join('')}</div>${body}`;
+  $('gameBody').querySelectorAll('[data-dt]').forEach(b=>b.addEventListener('click',()=>{gameTab=b.dataset.dt;renderGame()}));
+}
+
+// ---------- How the model works ----------
+function renderScoreTables(){
+  const ev=D.eval,H=Object.fromEntries(ev.hold.map(r=>[r.key,r]));
   const E=D.records.find(r=>r.key==='E');
   const k=[['2026 record · model E',`${E.s2026.w}-${E.s2026.l}`,pct(E.s2026.w/(E.s2026.w+E.s2026.l),1)+' of games'],
-    ['Holdout Brier · E',n(H.E.brier,4),`Elo ${n(H.elo.brier,4)} · home field ${n(H.home.brier,4)}`],
-    ['Holdout games',H.E.n.toLocaleString(),'2025 + 2026 regular seasons'],
+    ['Test-game Brier · E',n(H.E.brier,4),`Elo ${n(H.elo.brier,4)} · home field ${n(H.home.brier,4)}`],
+    ['Test games',H.E.n.toLocaleString(),'2025 + 2026 regular seasons'],
     ['Early lock vs confirmed lineups',sgn((H.E0.brier-H.E.brier)*1000,1),'Brier ×1000; negative = early lock as good']];
   $('kpis').innerHTML=k.map(x=>`<div class="tile"><span class="muted">${x[0]}</span><strong>${esc(x[1])}</strong><span class="muted">${esc(x[2])}</span></div>`).join('');
   const rc=r=>r&&r.w+r.l?`${r.w}-${r.l}`:'—',wp=r=>r&&r.w+r.l?r.w/(r.w+r.l):null;
   $('recBody').innerHTML=D.records.map(r=>`<tr><td><strong>${esc(r.model)}</strong></td><td>${rc(r.s2026)}</td><td><span class="bar"><span style="width:${(wp(r.s2026)||0)*100}%"></span></span> ${pct(wp(r.s2026),1)}</td><td>${rc(r.last30)}</td><td>${rc(r.sept)}</td><td>${n(r.s2026.brier,4)}</td><td>${rc(r.s2025)}</td><td>${n(r.s2025.brier,4)}</td></tr>`).join('');
-  $('mtSub').textContent=`Holdout: all ${H.E.n.toLocaleString()} games of 2025–26`;
+  $('mtSub').textContent=`Test games: all ${H.E.n.toLocaleString()} games of 2025–26`;
   const gapc=(g,lo,hi)=>g==null?'—':`${sgn(g*1000,2)}<div class="muted">95% ${sgn(lo*1000,2)} to ${sgn(hi*1000,2)}</div><div class="${hi<0?'good':lo>0?'bad':'muted'}" style="font-size:12px">${hi<0?'clearly better':lo>0?'clearly worse':'no clear difference'}</div>`;
   $('mtBody').innerHTML=ev.hold.map(r=>`<tr><td><strong>${esc(r.model)}</strong></td><td>${r.wins}-${r.losses}<div class="muted">${pct(r.acc,1)}</div></td><td>${n(r.brier,4)}</td><td>${r.key==='home'?'—':gapc(r.gap_home,r.gap_home_lo,r.gap_home_hi)}</td><td>${r.key==='elo'||r.key==='home'?'—':gapc(r.gap_elo,r.gap_elo_lo,r.gap_elo_hi)}</td><td>${n(r.logloss,4)}</td></tr>`).join('');
-  day=dates[dates.length-1];
-  $('dateSel').min=dates[0];$('dateSel').max=dates[dates.length-1];
-  $('dateSel').addEventListener('change',e=>{const v=e.target.value;day=dates.find(d=>d>=v)||dates[dates.length-1];sel=null;renderSlate()});
-  $('prevDay').addEventListener('click',()=>{const i=dates.indexOf(day);if(i>0){day=dates[i-1];sel=null;renderSlate()}});
-  $('nextDay').addEventListener('click',()=>{const i=dates.indexOf(day);if(i<dates.length-1){day=dates[i+1];sel=null;renderSlate()}});
-  document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>show(b.dataset.tab)));
-  addEventListener('hashchange',()=>show(location.hash.slice(1)||'slate',false));
-  $('platoon').textContent=n(D.platoon,3);
-  renderSlate();renderTeams();renderPlayers();renderHistory();renderPerf();renderLessons();renderData();
-  $('teamSort').addEventListener('change',renderTeams);$('pQ').addEventListener('input',renderPlayers);$('hQ').addEventListener('input',renderPlayers);
-  $('histQ').addEventListener('input',renderHistory);$('histSeason').addEventListener('change',renderHistory);$('copyLab').addEventListener('click',copyLab);
-  if(location.hash) show(location.hash.slice(1),false);
-  addEventListener('claude:export',e=>e.detail.setRows('#labBody',G.map(g=>({Date:g.date,Game:`${g.away} at ${g.home}`,'Away SP':g.sp_a.name,'Home SP':g.sp_h.name,'E home':g.E,'E0 home':g.E0,A:g.A,B:g.B,C:g.C,D:g.D,'Proj score':`${g.away} ${g.mu_a} – ${g.home} ${g.mu_h}`,Final:`${g.away} ${g.ar} – ${g.home} ${g.hr}`}))));
 }
-const TABS=['slate','teams','pitchers','hitters','lab','history','performance','lessons','data'];
-function show(t,push=true){if(!TABS.includes(t))t='slate';document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));TABS.forEach(s=>$(s).hidden=s!==t);if(push)history.replaceState(null,'','#'+t)}
-const fav=g=>g.E>=.5?{t:g.home,p:g.E,o:g.away,home:1}:{t:g.away,p:1-g.E,o:g.home,home:0};
-const won=(g,p)=>(p>=.5)===(g.hr>g.ar);
 
-function renderSlate(){
-  const gs=byDate[day]||[]; if(!sel||!gs.find(g=>g.id===sel)) sel=gs[0]?.id;
-  $('dateSel').value=day; $('slateTitle').textContent=fmtDate(day)+', 2026'; $('labDate').textContent=fmtDate(day)+', 2026';
-  const right=gs.filter(g=>won(g,g.E)).length; $('dayRecord').textContent=`Model E went ${right}-${gs.length-right} on this date`;
-  const qr=(g,f)=>`<button class="qrow" data-g="${g.id}">${badge(f.t)}<span style="flex:1"><strong>${esc(f.t)}</strong> ${f.home?'vs':'at'} ${esc(f.o)}<div class="muted">${esc(f.home?g.sp_h.name:g.sp_a.name)} vs ${esc(f.home?g.sp_a.name:g.sp_h.name)}</div></span><strong>${pct(f.p)}</strong></button>`;
-  const fs=gs.map(g=>[g,fav(g)]).sort((a,b)=>b[1].p-a[1].p);
-  $('favorites').innerHTML=fs.slice(0,5).map(([g,f])=>qr(g,f)).join('')||'<p class="muted">No games.</p>';
-  const dogs=gs.map(g=>{const f=fav(g);return [g,{t:f.o,p:1-f.p,o:f.t,home:f.home?0:1}]}).filter(x=>x[1].p>=.42&&x[1].p<.48).sort((a,b)=>b[1].p-a[1].p);
-  $('dogs').innerHTML=dogs.length?dogs.slice(0,6).map(([g,f])=>qr(g,f)).join(''):'<p class="muted">None on this date.</p>';
-  $('matchlist').innerHTML=gs.map(g=>`<button class="gamecard ${g.id===sel?'active':''}" data-g="${g.id}" style="--away:${COL[g.away]||'#345'}cc;--home:${COL[g.home]||'#345'}cc" aria-pressed="${g.id===sel}">
-   <div class="gtop"><span>${esc(g.time||'')} · ${esc(g.park)}</span><span>${won(g,g.E)?'✓':'✗'} ${g.ar}–${g.hr}</span></div>
-   <div class="grow"><span class="tm">${badge(g.away)}${esc(g.away)}</span><span class="muted" style="color:#c2d0de">at</span><span class="tm">${esc(g.home)}${badge(g.home)}</span></div>
-   <div class="grow" style="margin:4px 0"><strong>${pct(1-g.E)}</strong><span style="font-size:12px">${n(g.mu_a,1)}–${n(g.mu_h,1)}</span><strong>${pct(g.E)}</strong></div>
-   <div class="probbar"><span style="width:${(1-g.E)*100}%;background:#fff9"></span><span style="flex:1;background:var(--accent)"></span></div></button>`).join('');
-  document.querySelectorAll('[data-g]').forEach(b=>b.addEventListener('click',()=>{sel=b.dataset.g;renderSlate();if(innerWidth<900)$('detail').scrollIntoView({behavior:'smooth'})}));
-  const g=gs.find(x=>x.id===sel); if(g) renderDetail(g,'why'); else $('detail').innerHTML='<p class="muted">No games on this date.</p>';
-  renderLab();
-}
-const tile=(l,v,s='')=>`<div class="tile"><span class="muted">${l}</span><strong>${v}</strong>${s?`<span class="muted">${s}</span>`:''}</div>`;
-function renderDetail(g,tab){
-  const tabs=[['why','Why the model leans'],['sp','Starting pitchers'],['lu','Lineups'],['team','Teams & bullpens'],['ctx','Park, weather & umpire'],['out','Run line, totals, F5']];
-  let body='';
-  if(tab==='why'){
-    const w=Object.entries(g.why),mx=Math.max(.15,...w.map(x=>Math.abs(x[1])));
-    body=`<p class="muted">Each bar is that group's push on model E's log-odds, toward ${esc(g.home)} (right) or ${esc(g.away)} (left). Home field is the fixed multi-season prior.</p><div class="why">${w.map(([k,v])=>`<span>${esc(k)}</span><span class="track"><span class="mid"></span><i style="${v>=0?`left:50%;width:${v/mx*50}%`:`right:50%;width:${-v/mx*50}%`};background:${v>=0?COL[g.home]:COL[g.away]};box-shadow:inset 0 0 0 1px #ffffff55"></i></span><span style="text-align:right">${v>=0?esc(g.home):esc(g.away)} ${Math.abs(v).toFixed(2)}</span>`).join('')}</div>
-    <div class="statgrid">${[['Model E',`${esc(g.home)} ${pct(g.E,1)}`],['Early lock E0',`${esc(g.home)} ${pct(g.E0,1)}`],['Projected score',`${esc(g.away)} ${n(g.mu_a,1)} · ${esc(g.home)} ${n(g.mu_h,1)}`],['Final',`${esc(g.away)} ${g.ar} · ${esc(g.home)} ${g.hr}`],['Elo only',`${esc(g.home)} ${pct(g.elo,1)}`],['Sub-models A/B/C/D',`${pct(g.A)} · ${pct(g.B)} · ${pct(g.C)} · ${pct(g.D)}`],['E pick',`${esc(fav(g).t)} <span class="${won(g,g.E)?'good':'bad'}">${won(g,g.E)?'✓ right':'✗ wrong'}</span>`],['Series game',g.series_g]].map(x=>tile(x[0],x[1])).join('')}</div>`;
-  } else if(tab==='sp'){
-    const c=(t,s,o)=>`<div class="tile"><span class="muted">${esc(t)} starter · throws ${esc(s.hand)}</span><strong>${esc(s.name)}</strong>
-      <div class="statgrid" style="grid-template-columns:repeat(2,minmax(0,1fr))">${[['Model rating (ERA-style)',n(s.era,2)],['Strikeout rate',pct(s.k,1)],['Walk rate',pct(s.bb,1)],['Expected innings',n(s.len,1)],['Days since last outing',s.rest>=30?'30+':s.rest],['Pitches last outing',s.lastpit||'—']].map(x=>tile(x[0],x[1])).join('')}</div>
-      ${s.bf<150?'<span class="pill alert">Limited history: rating pulled toward replacement level</span>':''}${s.rest<4?' <span class="pill alert">Short rest</span>':''}</div>`;
-    body=`<div class="two">${c(g.away,g.sp_a)}${c(g.home,g.sp_h)}</div><p class="muted">Probable pitchers are announced days ahead, so unlike the NHL goalie guess this input is reliable for the early lock. A late scratch should trigger a re-run.</p>`;
-  } else if(tab==='lu'){
-    const t=(team,L,sp)=>`<div><h3>${badge(team)} ${esc(team)} vs ${esc(sp.name)} (${esc(sp.hand)}HP)</h3><div class="scroll"><table><thead><tr><th>#</th><th class="l">Batter</th><th class="l">Bats</th><th>Rating</th><th class="l">Platoon</th></tr></thead><tbody>${L.map((b,i)=>`<tr><td>${i+1}</td><td class="l">${esc(b[0])}</td><td class="l">${esc(b[1])}</td><td class="${b[2]>=115?'good':b[2]<=85?'bad':''}">${n(b[2],0)}</td><td class="l">${b[3]?'<span class="pill on">edge</span>':''}</td></tr>`).join('')}</tbody></table></div></div>`;
-    body=`<div class="two">${t(g.away,g.lu_a,g.sp_h)}${t(g.home,g.lu_h,g.sp_a)}</div><div class="statgrid">${[[`${esc(g.away)} lineup (confirmed)`,n(g.t_a.lu,0)],[`${esc(g.away)} projected (last game's)`,n(g.t_a.lup,0)],[`${esc(g.home)} lineup (confirmed)`,n(g.t_h.lu,0)],[`${esc(g.home)} projected (last game's)`,n(g.t_h.lup,0)]].map(x=>tile(x[0],x[1])).join('')}</div><p class="muted">Ratings are wRC+ style, before the platoon edge. Lineup strength weights each slot by its expected plate appearances.</p>`;
-  } else if(tab==='team'){
-    const rows=[['Elo','elo',0],['Season win % (shrunk)','wpct',3],['Games played','gp',0],['Run differential form (per game)','rd',2],['Offense (wRC+ style)','off',0],['Run prevention (ERA-style)','prev',2],['Defense: outs on balls in play','der',3],['Bullpen quality (ERA-style)','pen',2],['Bullpen pitches, last 3 days','p3',0],['Bullpen pitches yesterday','p1',0],['Days since last game','rest',0],['Travel since last game (km)','travel',0],['Time zones moved','tz',0],['Day game after night game','dan',0]];
-    body=`<div class="scroll"><table><thead><tr><th>Stat</th><th>${esc(g.away)}</th><th>${esc(g.home)}</th></tr></thead><tbody>${rows.map(([l,k,d])=>`<tr><td>${l}</td><td>${k==='dan'?(g.t_a[k]?'Yes':'No'):n(g.t_a[k],d)}</td><td>${k==='dan'?(g.t_h[k]?'Yes':'No'):n(g.t_h[k],d)}</td></tr>`).join('')}</tbody></table></div><p class="muted">All values as of the morning of the game.</p>`;
-  } else if(tab==='ctx'){
-    body=`<div class="statgrid" style="grid-template-columns:repeat(2,minmax(0,1fr))">${[['Ballpark',esc(g.park)],['Park run factor',`${n(g.pf,3)} <span class="muted" style="font-size:13px">${g.pf>1.02?'hitter friendly':g.pf<.98?'pitcher friendly':'neutral'}</span>`],['First pitch',`${esc(g.time||'—')} · ${g.day?'day':'night'}`],['Temperature',g.dome?'Roof closed / dome':`${g.temp}°F`],['Wind',g.dome?'—':esc(g.wind.replace('tolf','out to left').replace('tocf','out to center').replace('torf','out to right').replace('fromlf','in from left').replace('fromcf','in from center').replace('fromrf','in from right').replace('ltor','left to right').replace('rtol','right to left'))],['Sky',esc(g.sky||'—')],['Home plate umpire',esc(g.ump||'—')],['Umpire run tendency',`${sgn(g.ump_runs,2)} runs/game vs expected`]].map(x=>tile(x[0],`<span style="font-size:17px">${x[1]}</span>`)).join('')}</div><p class="muted">Weather is the game-time reading Retrosheet records. Live forecasts will use a forecast at lock time instead.</p>`;
-  } else {
-    const fa=g.f5a,ft=g.f5t,fh=g.f5h;
-    body=`<div class="statgrid">${[['Projected total',n(g.mu_a+g.mu_h,1),`actual ${g.ar+g.hr}`],[`${esc(g.home)} −1.5 covers`,pct(g.rl,1),`${esc(g.away)} +1.5 ${pct(1-g.rl,1)}`],['First five innings',`${esc(g.away)} ${pct(fa)} · tie ${pct(ft)} · ${esc(g.home)} ${pct(fh)}`,`actual ${g.f5[0]}–${g.f5[1]}`],['No run in 1st inning',pct(g.nrfi,1),`actual ${g.i1[0]+g.i1[1]?'run scored':'no run'}`]].map(x=>tile(x[0],`<span style="font-size:18px">${x[1]}</span>`,x[2])).join('')}</div><p class="muted">Scores come from a Poisson model of each team's runs (lineup, opposing starter and bullpen, park, temperature, wind, umpire), with negative-binomial spread for the run line. Run line is recalibrated on 2015–24 so walk-off one-run wins are counted properly. See Model performance for how much these beat naive baselines.</p>`;
-  }
-  $('detail').innerHTML=`<div class="hero" style="--away:${COL[g.away]||'#345'};--home:${COL[g.home]||'#345'}"><div class="h2h"><div class="crest">${badge(g.away,'big')}<strong>${pct(1-g.E)}</strong><span>${esc(g.away)} · ${esc(g.sp_a.name)}</span></div><div class="muted" style="color:#d3e2ef">at<br>${esc(fmtDate(g.date))}<br>${esc(g.time||'')}</div><div class="crest">${badge(g.home,'big')}<strong>${pct(g.E)}</strong><span>${esc(g.home)} · ${esc(g.sp_h.name)}</span></div></div><div class="result">Final: ${esc(g.away)} ${g.ar}, ${esc(g.home)} ${g.hr}</div></div>
-  <div class="tabs" role="tablist">${tabs.map(t=>`<button data-dt="${t[0]}" class="${t[0]===tab?'active':''}" aria-pressed="${t[0]===tab}">${t[1]}</button>`).join('')}</div>${body}`;
-  $('detail').querySelectorAll('[data-dt]').forEach(b=>b.addEventListener('click',()=>renderDetail(g,b.dataset.dt)));
-}
 function renderLab(){
   $('labBody').innerHTML=(byDate[day]||[]).map(g=>`<tr><td>${esc(g.away)} at ${esc(g.home)}</td><td>${pct(g.A,1)}</td><td>${pct(g.B,1)}</td><td>${pct(g.C,1)}</td><td>${pct(g.D,1)}</td><td>${pct(g.E0,1)}</td><td><strong>${pct(g.E,1)}</strong></td><td>${pct(g.elo,1)}</td><td>${n(g.mu_a,1)}–${n(g.mu_h,1)}</td><td>${n(g.mu_a+g.mu_h,1)}</td><td>${pct(g.rl,0)}</td><td>${pct(g.f5h,0)}</td><td>${pct(g.nrfi,0)}</td><td>${g.ar}–${g.hr}</td></tr>`).join('');
 }

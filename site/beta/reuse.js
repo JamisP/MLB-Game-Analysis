@@ -1,0 +1,87 @@
+function renderLab(){
+  $('labBody').innerHTML=(byDate[day]||[]).map(g=>`<tr><td>${esc(g.away)} at ${esc(g.home)}</td><td>${pct(g.A,1)}</td><td>${pct(g.B,1)}</td><td>${pct(g.C,1)}</td><td>${pct(g.D,1)}</td><td>${pct(g.E0,1)}</td><td><strong>${pct(g.E,1)}</strong></td><td>${pct(g.elo,1)}</td><td>${n(g.mu_a,1)}–${n(g.mu_h,1)}</td><td>${n(g.mu_a+g.mu_h,1)}</td><td>${pct(g.rl,0)}</td><td>${pct(g.f5h,0)}</td><td>${pct(g.nrfi,0)}</td><td>${g.ar}–${g.hr}</td></tr>`).join('');
+}
+function copyLab(){
+  const h='game_id,date,away,home,away_sp,home_sp,A,B,C,D,E0,E,elo,proj_away,proj_home,home_rl_cover,f5_home,f5_tie,nrfi,away_runs,home_runs\n';
+  const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
+  const t=h+(byDate[day]||[]).map(g=>[g.id,g.date,g.away,g.home,q(g.sp_a.name),q(g.sp_h.name),g.A,g.B,g.C,g.D,g.E0,g.E,g.elo,g.mu_a,g.mu_h,g.rl,g.f5h,g.f5t,g.nrfi,g.ar,g.hr].join(',')).join('\n');
+  navigator.clipboard.writeText(t).then(()=>$('copyMsg').textContent='Copied '+(byDate[day]||[]).length+' games.',()=>$('copyMsg').textContent='Copy was blocked by the browser.');
+}
+function renderTeams(){
+  const k=$('teamSort').value,asc=['prev','sp','pen'].includes(k);
+  const ts=[...D.teams].sort((a,b)=>asc?a[k]-b[k]:b[k]-a[k]);
+  const rk=(t,key)=>`<span class="${t[key+'_rk']<=8?'good':t[key+'_rk']>=23?'bad':'muted'}">(${t[key+'_rk']})</span>`;
+  $('teamBody').innerHTML=ts.map(t=>`<tr><td><span class="tm">${badge(t.team)}${esc(t.name)}</span></td><td>${t.w}-${t.l}</td><td class="${t.rs>t.ra?'good':'bad'}">${sgn(t.rs-t.ra,0)}</td><td>${n(t.pyth,3)}</td><td>${t.elo} ${rk(t,'elo')}</td><td><strong>${t.elo27}</strong></td><td>${t.off} ${rk(t,'off')}</td><td>${n(t.prev,2)} ${rk(t,'prev')}</td><td>${n(t.sp,2)} ${rk(t,'sp')}</td><td>${n(t.pen,2)} ${rk(t,'pen')}</td><td>${n(t.pf,3)}</td></tr>`).join('');
+}
+function renderPlayers(){
+  const q=$('pQ').value.toLowerCase(),h=$('hQ').value.toLowerCase();
+  $('pBody').innerHTML=D.pitchers.filter(r=>!q||(r.name+' '+r.team).toLowerCase().includes(q)).map(r=>`<tr><td><strong>${esc(r.name)}</strong></td><td class="l">${esc(r.team)}</td><td class="l">${esc(r.throws)}</td><td>${r.gs}</td><td>${r.bf}</td><td><strong>${n(r.rating,2)}</strong></td><td class="${r.era_like<r.rating-.4?'good':r.era_like>r.rating+.4?'bad':''}">${n(r.era_like,2)}</td><td>${pct(r.k,1)}</td><td>${pct(r.bb,1)}</td><td>${pct(r.kbb,1)}</td><td>${pct(r.hr,1)}</td><td>${pct(r.gb,0)}</td><td>${n(r.bf_gs,1)}</td><td>${r.pit.toLocaleString()}</td></tr>`).join('');
+  $('hBody').innerHTML=D.hitters.filter(r=>!h||(r.name+' '+r.team).toLowerCase().includes(h)).map(r=>`<tr><td><strong>${esc(r.name)}</strong></td><td class="l">${esc(r.team)}</td><td class="l">${esc(r.bats)}</td><td>${r.pa}</td><td><strong>${n(r.rating,0)}</strong></td><td>${n(r.wrc,0)}</td><td>${n(r.avg,3)}</td><td>${n(r.obp,3)}</td><td>${n(r.slg,3)}</td><td>${n(r.woba,3)}</td><td>${n(r.iso,3)}</td><td>${r.hr}</td><td>${pct(r.k,1)}</td><td>${pct(r.bb,1)}</td><td>${pct(r.gb,0)}</td></tr>`).join('');
+}
+function renderHistory(){
+  if(!HIST.length){$('histCount').textContent='Loading…';return}
+  const q=$('histQ').value.toLowerCase(),s=$('histSeason').value;
+  const rows=HIST.filter(g=>(!s||g[0].startsWith(s))&&(!q||`${g[0]} ${g[1]} ${g[2]} ${g[7]} ${g[8]}`.toLowerCase().includes(q)));
+  const pick=g=>{const t=g[5]>=.5?g[2]:g[1],ok=(g[5]>=.5)===(g[4]>g[3]);return `<span class="${ok?'good':'bad'}">${esc(t)} ${ok?'✓':'✗'}</span>`};
+  $('histBody').innerHTML=rows.slice(-500).reverse().map(g=>`<tr><td>${g[0]}</td><td class="l">${esc(g[1])} at ${esc(g[2])}</td><td class="l">${esc(g[7])} vs ${esc(g[8])}</td><td>${g[3]}–${g[4]}</td><td>${pct(g[5],1)}</td><td>${pct(g[6],1)}</td><td class="l">${pick(g)}</td></tr>`).join('');
+  const ok=rows.filter(g=>(g[5]>=.5)===(g[4]>g[3])).length;
+  $('histCount').textContent=`${rows.length.toLocaleString()} games · model E ${ok}-${rows.length-ok} (${pct(ok/Math.max(rows.length,1),1)})${rows.length>500?' · newest 500 shown; filter to narrow':''}`;
+}
+function renderPerf(){
+  const ev=D.eval,mx=Math.max(...ev.factors.map(f=>f.alone_gain));
+  $('facBody').innerHTML=ev.factors.map(f=>`<tr><td>${esc(f.factor)}</td><td class="l">${esc(f.prior||'—')}</td><td>${(f.alone_gain*1000).toFixed(2)}</td><td><span class="bar" style="width:120px"><span style="width:${Math.max(0,f.alone_gain/mx*100)}%"></span></span></td><td class="${f.drop_cost>0.00005?'good':'muted'}">${sgn(f.drop_cost*1000,2)}</td></tr>`).join('');
+  $('facNote').textContent='Reading it: pitching (the starter blended with the bullpen by expected innings), team run prevention and results-based strength (Elo, run differential) carry the signal, as the inventory expected. Lineup and starter inputs add a little on top. Rest, travel, time zones and day-after-night barely register, the same result as the 18-season NHL test: they stay in the model at tiny weights and on the page as context.';
+  $('wfBody').innerHTML=ev.wf.map(r=>`<tr><td>${r.season}${r.season>=2025?' <span class="pill">holdout</span>':''}</td><td>${r.n}</td><td>${pct(r.home_win_rate,1)}</td><td>${pct(r.E_acc,1)}</td><td><strong>${n(r.E_brier,4)}</strong></td><td>${pct(r.elo_acc,1)}</td><td>${n(r.elo_brier,4)}</td><td>${n(r.home_brier,4)}</td></tr>`).join('');
+  const nm={A:'A · Traditional',B:'B · Team sabermetrics',C:'C · Matchup',D:'D · Context',E:'E · Ensemble',E0:'E0 · Early lock'};
+  $('valBody').innerHTML=ev.valid.map(r=>`<tr><td>${nm[r.key]}</td><td>${r.n}</td><td>${pct(r.acc,1)}</td><td>${n(r.brier,4)}</td><td>${r.C}</td></tr>`).join('');
+  $('calBody').innerHTML=ev.calib.map(c=>`<tr><td>${c.bin}</td><td>${c.n}</td><td>${pct(c.pred,1)}</td><td class="${Math.abs(c.actual-c.pred)>.025?'warn':''}">${pct(c.actual,1)}</td></tr>`).join('');
+  $('calNote').textContent='Close to calibrated. The one soft spot is the 55–60% band, where favorites won a little less often than predicted; that matches the mild overconfidence seen in NHL v8.9 and is a reason to shrink toward the market once odds are loaded.';
+  const a=ev.aux;
+  const side=[['Team runs per game (mean absolute error)',n(a.runs_mae,2),n(a.runs_mae_naive,2),'Small gain: single-game scoring is mostly noise.'],
+    ['Game total (mean absolute error)',n(a.total_mae,2),n(a.total_mae_naive,2),`Projected and actual totals correlate at ${n(a.total_corr,2)}.`],
+    ['Home −1.5 run line (Brier)',n(a.rl_brier,4),n(a.rl_base,4),`Home teams covered ${pct(a.rl_rate,1)} of holdout games.`],
+    ['First five: home leads (Brier)',n(a.f5_brier,4),n(a.f5_base,4),`${pct(a.f5_tie_rate,1)} of games were tied after five.`],
+    ['No run in the 1st inning (Brier)',n(a.nrfi_brier,4),n(a.nrfi_base,4),`It happened in ${pct(a.nrfi_rate,1)} of games; the model barely moves off that.`]];
+  $('sideBody').innerHTML=side.map(s=>`<tr><td>${s[0]}</td><td><strong>${s[1]}</strong></td><td>${s[2]}</td><td class="l wrap">${s[3]}</td></tr>`).join('');
+  $('quintBody').innerHTML=a.total_quint.map(q=>`<tr><td>${['Lowest','Low','Middle','High','Highest'][q.q-1]}</td><td>${n(q.pred,2)}</td><td>${n(q.actual,2)}</td></tr>`).join('');
+  const co=Object.entries(ev.coefs.E).filter(c=>c[0]!=='_intercept').sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])),cm=Math.max(...co.map(c=>Math.abs(c[1])));
+  $('coefBars').innerHTML=co.map(([k,v])=>`<span>${esc(k)}</span><span class="track"><span class="mid"></span><i style="${v>=0?`left:50%;width:${v/cm*50}%`:`right:50%;width:${-v/cm*50}%`};background:${v>=0?'var(--accent)':'var(--bad)'}"></i></span><span style="text-align:right">${sgn(v,3)}</span>`).join('');
+}
+function renderLessons(){
+  const H=Object.fromEntries(D.eval.hold.map(r=>[r.key,r]));
+  const L=[
+   ['Home advantage must come from many seasons, not this one','NHL v8.6 review: home teams won 59.6% in October and 45.9% in November; a model that learned home ice from one season was worse than a coin flip',`Home field is the 2015–24 rate (${pct(D.eval.home_rate,1)}), fixed. 2025 home teams won 54.3% and 2026 52.9%; the model does not chase either.`],
+   ['Train on what you will actually know at lock time','NHL month-one review: the backtest used each game\'s actual goalie, but the 9 AM projection was wrong for 27% of team-games, which made v8.9 worse than v8.8',`Two versions. E uses confirmed lineups and is for after lineups post (about 3–4 hours before first pitch). E0 is fitted on each team's previous-game lineup, which is what a morning lock knows. On the holdout E0 scored ${n(H.E0.brier,4)} against E's ${n(H.E.brier,4)}, so the early lock loses nothing. Probable starters are announced days ahead, so they are used in both.`],
+   ['Many weak factors only help with lots of games and strong regularisation','NHL: 15 factors together did worse than xG alone at 200 games, best of all at 11,600 games',`Every model is a ridge-penalised logistic regression trained on ${D.eval.n_train.toLocaleString()} games (2015–24), with the penalty chosen on 2024 only.`],
+   ['Freeze coefficients and judge on games the model never saw','NFL v1.0: frozen before 2025, scored on 2025–26','Same here: frozen at the end of 2024, then every 2025 and 2026 game is scored with information available before first pitch.'],
+   ['Compare models on the same games, with an uncertainty range','NHL month-one review: v8.9 looked worse partly because it started the week favourites cooled off','Every gap on this page is on the identical 4,859 holdout games, with a 95% bootstrap range.'],
+   ['Shrink small samples hard; unknown players start below average','NFL: QB rating shrunk toward a replacement-level prior','Every component rate is shrunk by its own stabilisation point (strikeouts quickly, balls in play slowly). Pitchers and hitters with little history are pulled toward replacement level.'],
+   ['Rest, travel and time zones are real but tiny','NHL 18-season test: travel, time zones and rest days added nothing once back-to-backs were counted',`Confirmed again for baseball: none of them improves on home field by more than 0.1 Brier points ×1000. They stay as context.`],
+   ['Watch for overconfidence','NHL v8.9 spread its probabilities wider than the market and its 60–65% picks won 46%',`Calibration table below: E's 55–60% favorites won ${pct(D.eval.calib[1].actual,1)}. Mild; worth shrinking toward the market once odds exist.`],
+   ['Lock every forecast with a timestamp before the game','NHL tracker and NFL weekly lock files','Planned for 2027: a daily append-only lock (morning E0, pre-game E) and a results audit, run on your computer like the NHL updater.'],
+   ['Keep a name and ID map so joins do not fail silently','NHL: MoneyPuck and Daily Faceoff spell goalies differently','Everything here joins on Retrosheet IDs. Live feeds use MLBAM IDs; the Chadwick register maps the two.'],
+   ['A month is too short to judge','NHL: telling apart a 0.005 Brier gap takes about 400 games','In baseball that is roughly the first four weeks of the season. No model gets promoted or retired before then.']];
+  $('lesBody').innerHTML=L.map(r=>`<tr><td class="l wrap"><strong>${esc(r[0])}</strong></td><td class="l wrap">${esc(r[1])}</td><td class="l wrap">${esc(r[2])}</td></tr>`).join('');
+  const F=Object.fromEntries(D.eval.factors.map(f=>[f.factor,f]));
+  const g=k=>F[k]?`alone ${sgn(F[k].alone_gain*1000,2)}, drop ${sgn(F[k].drop_cost*1000,2)}`:'—';
+  const X=[['Confirmed vs projected lineups (the goalie lesson)','In: E vs E0',`E0 is as good as E on the holdout (${n(H.E0.brier,4)} vs ${n(H.E.brier,4)})`],
+   ['Bullpen pitches yesterday and over 3 days','In model C and E',`Yesterday ${g('Bullpen used yesterday')}; 3 days ${g('Bullpen fatigue (3 days)')}`],
+   ['Day game after a night game','In model D and E',g('Day game after night')],
+   ['Starter on short rest','In model C and E',g('Starter on short rest')],
+   ['Rookies and new bats in the lineup','In model C and E',g('Rookies / new bats in lineup')],
+   ['Cold-weather games','In model D and E',g('Cold (<55°F)')],
+   ['Elo with margin of victory and season carry-over','In model A and E',g('Elo rating')],
+   ['Market comparison (no-vig moneyline, closing line)','Not yet','Needs an MLB odds source; see Data center'],
+   ['Injury and availability news with timestamps','Partly: a missing regular shows up as a weaker confirmed lineup','Injured-list feed planned with the live pipeline'],
+   ['Umpire strike zone','In the runs model only','Shifts projected totals; ABS challenges from 2026 change this, so the umpire input is weighted lightly'],
+   ['Wind and temperature at the park','In the runs model','Moves totals, not the winner']];
+  $('extraBody').innerHTML=X.map(r=>`<tr><td class="l wrap"><strong>${esc(r[0])}</strong></td><td class="l wrap">${esc(r[1])}</td><td class="l wrap">${esc(r[2])}</td></tr>`).join('');
+}
+function renderData(){
+  const ev=D.eval;
+  $('method').innerHTML=`<p>Every regular-season game from 2014 to 2026 is replayed in date order from Retrosheet's play-by-play (2.27 million plate appearances). Before each game the model sees only earlier days: each starter's strikeout, walk, home-run, ball-in-play and extra-base rates (weighted toward recent games, shrunk by stabilisation point, pulled to replacement level for thin histories), expected length from batters faced per start, days of rest and last pitch count; the confirmed lineup's hitters rated the same way, weighted by batting slot, with a platoon edge against the starter's hand; team offense, run prevention, defense (outs on balls in play), staff K−BB and bullpen quality; bullpen pitches over the last three days; Elo with margin of victory; run differential and Pythagorean form; rest, travel, time zones, day after night, schedule density, series game; and park factors built only from earlier seasons.</p>
+  <p>Four logistic sub-models (A–D), an all-input ensemble (E) and an early-lock ensemble (E0) were fit on 2015–2023, the penalty was chosen on 2024, then all were refit on 2015–2024 (${ev.n_train.toLocaleString()} games) and frozen. Team runs come from a Poisson model on the same inputs plus park, temperature, wind and umpire; the run line, first-five and first-inning outputs are separate small models.</p>`;
+  const C=[['1 Traditional batting','Yes, from play-by-play','—'],['2 Advanced hitting (wOBA, ISO, BABIP)','wOBA and components; xwOBA, wRC+ need Statcast/FanGraphs','Add xwOBA from Baseball Savant'],['3 Statcast contact quality','No','Exit velocity, barrels, hard-hit from Savant'],['4 Bat tracking','No','Savant, 2023+'],['5 Plate discipline','Strikeout and walk rates only','Pitch-level swing/whiff from Savant'],['6–7 Pitching, traditional and advanced','K%, BB%, HR rate, BABIP, FIP-style, length','xERA, SIERA from Savant/FanGraphs'],['8–9 Pitch physics and Stuff+','No','Savant pitch data; FanGraphs Stuff+'],['10 Starter workload and fatigue','Rest days, last pitch count, expected length','Times-through-order splits'],['11 Bullpen','Quality and 1- and 3-day usage','Per-reliever availability and roles'],['12–13 Fielding and catchers','Team outs on balls in play, errors','OAA, framing from Savant'],['14 Baserunning','Stolen bases minus caught stealing','Sprint speed, extra bases taken'],['15 Team level','Yes','—'],['16 Splits','Platoon (hand vs hand)','Home/road, day/night splits'],['17 Recent form','Exponentially weighted throughout','—'],['18 Batter vs pitcher','Through platoon and lineup quality; raw BvP deliberately not used','Arsenal compatibility with Savant pitch data'],['19 Lineup intelligence','Confirmed and projected lineups','Live lineup feed'],['20 Ballpark','Run park factors from earlier seasons','Handedness and HR factors'],['21 Weather','Game-time temperature and wind (runs model)','Forecast at lock time'],['22 Umpire and ABS','HP umpire run tendency (runs model)','ABS challenge data, 2026+'],['23 Travel and schedule','Yes','—'],['24 Injuries and transactions','Through confirmed lineups only','Injured-list feed'],['25 Managers','No','Hook timing from play-by-play'],['26 News and motivation','No (Tier 3)','—'],['27 Projections','No','Steamer/ZiPS for early-season priors'],['28 League environment','League rates update daily as the prior','—'],['29 Market data','No','Odds history and live no-vig lines'],['30 Outputs','Win, score, total, run line, first five, first inning','Player props, series and season simulation'],['31 Auditing','Brier, log loss, calibration, ablation, walk-forward','Daily lock and audit in 2027']];
+  $('covBody').innerHTML=C.map(r=>`<tr><td class="l wrap"><strong>${esc(r[0])}</strong></td><td class="l wrap">${esc(r[1])}</td><td class="l wrap">${esc(r[2])}</td></tr>`).join('');
+  $('gaps').innerHTML=['Sportsbook odds: no MLB odds history could be loaded, so v1 is judged against home field and Elo instead of the market. This is the first thing to add.','Statcast and FanGraphs (expected stats, pitch quality, defense, sprint speed): this build environment cannot reach Baseball Savant or FanGraphs. They need to be pulled on your computer, the same way the NHL pipeline pulls MoneyPuck.','Live 2027 data (probable pitchers, lineups, injuries, weather forecasts) will come from the MLB Stats API, also on your computer.','Postseason games are not modelled.','Weather in the backtest is the recorded game-time reading, slightly better than a morning forecast.','2020 (60-game season) is in the training data at full weight.'].map(x=>`<li>${esc(x)}</li>`).join('');
+}
