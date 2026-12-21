@@ -26,6 +26,14 @@ Lower Brier is better (0.250 = coin flip). No sportsbook comparison yet: no MLB 
 - `pipeline/export.py` – writes the dashboard data
 - `site/` – the dashboard (`index.html` + `data.json`, `games2026.json`, `history.json`)
 
+## Dashboard (Beta layout, Dec 2026)
+`site/index.html` is the Beta layout of the dashboard:
+- **Today:** each game's win chance with the three things pushing the model hardest, a scorecard of the model against simple baselines (Elo only, home team); no MLB odds history is loaded yet, starting-pitcher scratch scenarios, and a test of which factors really help.
+- **Game page** (`#game-<id>`): a one-paragraph verdict and the top 3 reasons, the other side's case, then the detailed tabs.
+- **How the model works** (`#how-<tab>`): every accuracy, method and data tab from v1.0.
+
+It is built from the files in `site/beta/` (`python3 site/beta/build.py`) and reads `site/data.json`, `site/games2026.json` and `site/history.json`.
+
 ## Run
 
 ```bash
